@@ -6,7 +6,10 @@ namespace CadMcp.Tests;
 
 /// <summary>序 5（§7.1.2④ 原子写与安全）三断言——§4.4-A 补段全项：
 /// ① 半写模拟（tmp 写入不执行 Replace → 目标文件完好）② 符号链接攻击模拟（RefuseLink 拒绝）
-/// ③ 孤儿清理（死实例残留 + 宿主位核对）。隔离目录 = %LOCALAPPDATA%\cad-mcp-gstarsoft\discovery\。</summary>
+/// ③ 孤儿清理（死实例残留 + 宿主位核对）。隔离目录 = %LOCALAPPDATA%\cad-mcp-gstarsoft\discovery\。
+/// 序 8 审查修正：[Collection] 串行——CleanupOrphans 与 LifecycleHeal/TransportDiscovery 同目录并发写删，
+/// 并行跑会互删对方的测试残留（合跑复现：HealOrphan 死 pid 被 Orphan_Cleanup 顺带清走）。</summary>
+[Collection("Discovery-Serial")]
 public class DiscoverySafetyTests : IDisposable
 {
     private readonly string _savedFamily;

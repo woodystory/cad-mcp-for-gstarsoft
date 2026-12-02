@@ -4,7 +4,9 @@ using Xunit;
 
 namespace CadMcp.Tests;
 
-/// <summary>M1.2-1 原子写/字段齐/半写模拟/自属清理——SDP §7.3.1 发现①④⑤验收</summary>
+/// <summary>M1.2-1 原子写/字段齐/半写模拟/自属清理——SDP §7.3.1 发现①④⑤验收
+/// [Collection] 串行：与 DiscoverySafety/LifecycleHeal 共用发现文件目录——防并行互删（序 8 审查修正）</summary>
+[Collection("Discovery-Serial")]
 public class TransportDiscoveryTests : IDisposable
 {
     private readonly TransportDiscovery _d = new();

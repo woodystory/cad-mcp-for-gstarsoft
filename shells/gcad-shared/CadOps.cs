@@ -18,8 +18,8 @@ namespace GcadShell;
 public static class CadOps
 {
 
-    /// <summary>#48 多版本：壳注入产品年（2025/2026/2027）——App.Initialize 时赋值；未赋值兜底 2025</summary>
-    public static string ProductYear { get; set; } = "2025";
+    /// <summary>#48 多版本：壳注入产品年（2023/2024/2025/2026）——App.Initialize 时赋值；未赋值兜底 2026（浩辰最新批，序 6 审查修正——acad 残留默认 2025 不在浩辰版本序列内）</summary>
+    public static string ProductYear { get; set; } = "2026";
     /// <summary>CAD 操作路由（cmd → 真实现；M2.3/M3.1 逐条补齐）</summary>
     public static object Execute(string cmd, Dictionary<string, object> p)
     {

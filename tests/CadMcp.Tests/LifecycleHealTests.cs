@@ -3,7 +3,9 @@ using Xunit;
 
 namespace CadMcp.Tests;
 
-/// <summary>M1.6-2/3 崩溃自愈+Terminate 清理——SDP §7.3.1 薄桥㉓㉔㉕验收</summary>
+/// <summary>M1.6-2/3 崩溃自愈+Terminate 清理——SDP §7.3.1 薄桥㉓㉔㉕验收
+/// [Collection] 串行：与 DiscoverySafety/TransportDiscovery 共用发现文件目录——防并行互删（序 8 审查修正）</summary>
+[Collection("Discovery-Serial")]
 public class LifecycleHealTests
 {
     private static int _pidSeq = 40000;

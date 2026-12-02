@@ -11,6 +11,10 @@ public sealed class CommandDispatcher
     private readonly string _expectedToken;
     private readonly CadOpContext? _ctx;
 
+    /// <summary>⑪ 挂载：两阶段协议位（§4.4-E.3——求值类 pending 存储，纯预留无行为接线；实现挂 β）
+    /// 默认内存实现；β 求值族接入时由壳注入替换。</summary>
+    public IPendingEvalStore PendingEvalStore { get; set; } = new InMemoryPendingEvalStore();
+
     public CommandDispatcher(Dictionary<string, Commands.IAcadCommand> commands, string expectedToken, CadOpContext? ctx = null)
     {
         _commands = commands;

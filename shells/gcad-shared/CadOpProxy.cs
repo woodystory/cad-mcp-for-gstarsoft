@@ -6,7 +6,7 @@ using GssoftApp = GrxCAD.ApplicationServices.Application;
 #else
 using Gssoft.Gscad.ApplicationServices;
 using Gssoft.Gscad.DatabaseServices;
-using GssoftApp = Gssoft.Gscad.ApplicationServices.Core.Application;
+using GssoftApp = Gssoft.Gscad.ApplicationServices.Application;   // G1 真机实测修正
 #endif
 
 namespace GcadShell;

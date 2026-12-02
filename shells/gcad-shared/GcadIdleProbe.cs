@@ -4,7 +4,7 @@
 #if GCAD_2023_LEGACY
 using GssoftApp = GrxCAD.ApplicationServices.Application;
 #else
-using GssoftApp = Gssoft.Gscad.ApplicationServices.Core.Application;
+using GssoftApp = Gssoft.Gscad.ApplicationServices.Application;   // G1 真机实测修正
 #endif
 
 namespace GcadShell;

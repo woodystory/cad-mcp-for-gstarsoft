@@ -29,7 +29,9 @@ public sealed class GcadTransactionFactory : ICadTransactionFactory
 #if GCAD_2023_LEGACY
     private static Document? GetActiveDocument() => GrxCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
 #else
-    private static Document? GetActiveDocument() => Gssoft.Gscad.ApplicationServices.Core.Application.DocumentManager.MdiActiveDocument;
+    // G1 真机实测修正（2026-12-02）：Core.Application.DocumentManager 在 COM marshal 回调上下文返回 null（MdiActiveDocument 取不到）——
+    // 换 Application（门B P2 探针同款入口，实测可取文档）。Core 版保留注记备查。
+    private static Document? GetActiveDocument() => Gssoft.Gscad.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
 #endif
 }
 

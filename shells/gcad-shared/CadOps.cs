@@ -9,7 +9,7 @@ using Gssoft.Gscad.ApplicationServices;
 using Gssoft.Gscad.Colors;
 using Gssoft.Gscad.DatabaseServices;
 using Gssoft.Gscad.Geometry;
-using GssoftApp = Gssoft.Gscad.ApplicationServices.Core.Application;
+using GssoftApp = Gssoft.Gscad.ApplicationServices.Application;   // G1 真机实测修正：Core.Application 在 COM marshal 上下文返回 null（同 GcadTransactionFactory）
 #endif
 
 namespace GcadShell;

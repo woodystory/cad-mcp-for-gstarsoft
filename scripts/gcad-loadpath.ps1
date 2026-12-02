@@ -1,4 +1,4 @@
-# cad-mcp-for-gstarsoft 双路径加载正式化脚本（执行序 9 · §7.1.2⑤ 发现文件·加载）
+﻿# cad-mcp-for-gstarsoft 双路径加载正式化脚本（执行序 9 · §7.1.2⑤ 发现文件·加载）
 # 依据：闸门期实测口径（2026-11-30 闸门A / 2026-12-01 闸门B 报告）
 #   路径一 = netload 手动（开发期验证用——浩辰命令行 NETLOAD 或拖入）
 #   路径二 = 注册表自启动（HKCU\SOFTWARE\Gstarsoft\GstarCAD\R2x\<lang>\Applications\<KeyName>）

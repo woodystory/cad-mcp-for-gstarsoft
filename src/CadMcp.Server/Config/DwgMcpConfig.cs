@@ -14,6 +14,7 @@ public sealed class DwgMcpConfig
     public int CallTimeoutMs { get; set; } = 120_000;
     public string LogLevel { get; set; } = "Info";
     public string DiscoveryDir { get; set; } = "";                   // 空=默认 %LOCALAPPDATA%/cad-mcp/discovery
+    public bool ReadBypassEnabled { get; set; } = false;             // ⑰ §4.8.C 闸①③（配置+回退共用位）——g1.0 种子默认 false，β 改一行配置即启用
 
     /// <summary>预算校验（②过程句：ValidateResponseBudget）——越界抛</summary>
     public void ValidateResponseBudget()

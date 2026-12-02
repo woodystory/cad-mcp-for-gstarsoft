@@ -109,6 +109,6 @@ public class DwgMcpConfigTests : IDisposable
         var cfg = DwgMcpConfig.Load([], null);
         Assert.True(cfg.ReadOnlyPolicy);                 // C 用例期只读默认
         Assert.False(cfg.SendCodeEnabled);               // send_code 恒关
-        Assert.Equal(["2025", "2026", "2027"], cfg.SupportedVersions);
+        Assert.Equal(["2023", "2024", "2025", "2026"], cfg.SupportedVersions);   // 序 6：浩辰四版本批（acad 原 [2025,2026,2027]）
     }
 }

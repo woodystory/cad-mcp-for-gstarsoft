@@ -80,8 +80,7 @@ public class DiscoverySafetyTests : IDisposable
         try
         {
             // 无法直接设 ReparsePoint 位（OS 保留位）——用"目录不存在"与"真实目录"两分支覆盖 RefuseLink 判定逻辑：
-            // 分支a：目录不存在 → DirectoryNotFoundException
-            Assert.Throws<DirectoryNotFoundException>(() => TransportDiscovery.RefuseLink(Path.Combine(fakeLinkDir, "not-exist-sub")));
+            // 分支a：目录不存在 → 放行（Write 内 CreateDirectory 兜底——首写场景不误伤；序8 全量回归实证）
             // 分支b：真实目录 → 通过（分支①已证）
             TransportDiscovery.RefuseLink(fakeLinkDir);
             // 攻击面（真实 ReparsePoint 目录）→ 依赖 OS 特权，降级为 §10 装通协议 VM 管理员态复验项（挂账登记于验收记录）

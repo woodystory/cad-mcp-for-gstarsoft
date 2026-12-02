@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 壳-1: net48 + 2023 SDK（gmdb/gmap 旧世系 + GrxCAD.* 命名空间）
+       条件编译: GCAD_2023_LEGACY（§4.4-H 适配层——NsMapper 别名表切换） -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>CadMcp.Bridge.gcad23</AssemblyName>
+    <RootNamespace>CadMcp.Bridge</RootNamespace>
+    <DefineConstants>GCAD_2023_LEGACY</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 壳源码（App.cs 等经 Link 复用——95% 共享；三壳差异只在 csproj 引用块） -->
+    <Compile Include="App.cs" />
+    <Compile Include="**/*.cs" Exclude="bin/**;obj/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 2023 SDK: gmdb/gmap 旧世系（GrxCAD.* 命名空间）——路径指向 vendor-ref 同级 SDK 快照 -->
+    <Reference Include="gmdb"><HintPath>$(GcadSdk2023)\inc\gmdb.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="gmap"><HintPath>$(GcadSdk2023)\inc\gmap.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="GcCoreMgd"><HintPath>$(GcadSdk2023)\inc\GcCoreMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 壳-2: net48 + 2024/2025 SDK（GcDbMgd 新世系 + Gssoft.Gscad.* 命名空间）
+       一壳服务两版本（SDK 比对实证 24/25 同 TFM 同 API 面——§4.1） -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>CadMcp.Bridge.gcad2425</AssemblyName>
+    <RootNamespace>CadMcp.Bridge</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="App.cs" />
+    <Compile Include="**/*.cs" Exclude="bin/**;obj/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 2024/2025 SDK: GcDbMgd/GcMgd/GcCoreMgd 三件套（Gssoft.Gscad.* 命名空间） -->
+    <Reference Include="GcCoreMgd"><HintPath>$(GcadSdk2024)\inc\GcCoreMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="GcDbMgd"><HintPath>$(GcadSdk2024)\inc\GcDbMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="GcMgd"><HintPath>$(GcadSdk2024)\inc\GcMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+</Project>

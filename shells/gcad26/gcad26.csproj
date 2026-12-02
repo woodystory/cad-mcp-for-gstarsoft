@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 壳-3: net8.0-windows + 2026 SDK（GcDbMgd 新世系 + Gssoft.Gscad.* 命名空间）
+       CoreCLR 8 单运行时——2025 SDK 编译的程序集可直接被 2026 加载（闸门 A 跨版本兼容实证） -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>Library</OutputType>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>CadMcp.Bridge.gcad26</AssemblyName>
+    <RootNamespace>CadMcp.Bridge</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="App.cs" />
+    <Compile Include="**/*.cs" Exclude="bin/**;obj/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 2026 SDK: GcDbMgd/GcMgd/GcCoreMgd（net8 目标） -->
+    <Reference Include="GcCoreMgd"><HintPath>$(GcadSdk2026)\inc\GcCoreMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="GcDbMgd"><HintPath>$(GcadSdk2026)\inc\GcDbMgd.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="GcMgd"><HintPath>$(GcadSdk2026)\inc\GcMgd.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

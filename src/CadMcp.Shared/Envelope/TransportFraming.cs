@@ -44,7 +44,7 @@ public sealed class Framing
         var bytes = System.Text.Encoding.UTF8.GetBytes(frame + "\n");
         if (bytes.Length > FramingLimits.ResponseBytes)
             throw new FrameTooLargeException(bytes.Length);
-        s.Write(bytes);
+        s.Write(bytes, 0, bytes.Length);
         s.Flush();
     }
 }

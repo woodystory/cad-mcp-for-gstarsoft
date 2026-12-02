@@ -1,22 +1,44 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- 壳-3: net8.0-windows + 2026 SDK（GcDbMgd 新世系 + Gssoft.Gscad.* 命名空间）
-       CoreCLR 8 单运行时——2025 SDK 编译的程序集可直接被 2026 加载（闸门 A 跨版本兼容实证） -->
+
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
-    <OutputType>Library</OutputType>
-    <LangVersion>latest</LangVersion>
-    <AssemblyName>CadMcp.Bridge.gcad26</AssemblyName>
-    <RootNamespace>CadMcp.Bridge</RootNamespace>
-    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>gcad26</AssemblyName>
+    <!-- 浩辰 SDK 路径（Directory.Build.props 集中定义） -->
+    <GcadSdkDir Condition="'$(GcadSdkDir)' == ''">$(GcadSdk2026)</GcadSdkDir>
+    <!-- 剥离编译产物中的本机绝对路径（对位 acad PathMap） -->
+    <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
   </PropertyGroup>
+
+  <!--
+    【单文件合并】M5-#21c 机制继承（acad VM 实测）：宿主 autoloader 走 AssemblyDependencyResolver 严格解析，
+    手动 NETLOAD 走同目录探测——deps 解析不认即静默丢弃。
+    做法：Shared / Bridge 源码直接编进 gcad26.dll——bundle 只剩一个程序集。
+    Shared 无第三方 NuGet 依赖；Bridge 在 acad 侧无 NuGet 依赖，可安全内联。
+  -->
   <ItemGroup>
-    <Compile Include="App.cs" />
-    <Compile Include="**/*.cs" Exclude="bin/**;obj/**" />
+    <Compile Include="..\..\src\CadMcp.Shared\**\*.cs"
+             Exclude="..\..\src\CadMcp.Shared\bin\**;..\..\src\CadMcp.Shared\obj\**"
+             LinkBase="Merged\Shared" />
+    <Compile Include="..\..\src\CadMcp.Bridge\**\*.cs"
+             Exclude="..\..\src\CadMcp.Bridge\bin\**;..\..\src\CadMcp.Bridge\obj\**"
+             LinkBase="Merged\Bridge" />
   </ItemGroup>
+
   <ItemGroup>
-    <!-- 2026 SDK: GcDbMgd/GcMgd/GcCoreMgd（net8 目标） -->
-    <Reference Include="GcCoreMgd"><HintPath>$(GcadSdk2026)\inc\GcCoreMgd.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="GcDbMgd"><HintPath>$(GcadSdk2026)\inc\GcDbMgd.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="GcMgd"><HintPath>$(GcadSdk2026)\inc\GcMgd.dll</HintPath><Private>false</Private></Reference>
+    <!-- 浩辰 2026 SDK 三件套（Gssoft.Gscad.* 新世系）——Private=false（宿主自带，不拷贝） -->
+    <Reference Include="GcCoreMgd">
+      <HintPath>$(GcadSdkDir)\GcCoreMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="GcDbMgd">
+      <HintPath>$(GcadSdkDir)\GcDbMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="GcMgd">
+      <HintPath>$(GcadSdkDir)\GcMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 </Project>

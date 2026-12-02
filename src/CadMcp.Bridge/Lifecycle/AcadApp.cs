@@ -47,14 +47,14 @@ public sealed class AcadApp
         Discovery.Write(new Shared.Discovery.DiscoveryInfo
         {
             Token = token,
-            Pid = fakePid ?? Environment.ProcessId,
+            Pid = fakePid ?? System.Diagnostics.Process.GetCurrentProcess().Id,
             ProcessStartUtc = System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime(),
             Transport = "pipe",
             Endpoint = $"cad-mcp-autocad-{token}",
             AcadVersion = productYear ?? "2025",   // #48 多版本：壳注入产品年（2025/2026/2027），默认兼容旧壳
         });
         Steps.Add("step6-discovery");
-        _pid = fakePid ?? Environment.ProcessId;
+        _pid = fakePid ?? System.Diagnostics.Process.GetCurrentProcess().Id;
     }
 
     private int _pid;
@@ -87,7 +87,7 @@ public sealed class AcadApp
     /// <summary>薄桥㉓㉔ Terminate：停收单→Dispose（不 join）→自属清理（pid+token 双比对）</summary>
     public void Terminate(string token, int? fakePid = null)
     {
-        Discovery.RemoveSelf(fakePid ?? Environment.ProcessId, token);
+        Discovery.RemoveSelf(fakePid ?? System.Diagnostics.Process.GetCurrentProcess().Id, token);
         Transport.Close();      // 停收单语义占位（真实 Dispose 在 acad25 壳——IExtensionApplication.Terminate）
     }
 

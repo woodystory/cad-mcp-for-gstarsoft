@@ -86,16 +86,20 @@ public static class CadOps
         };
     }
 
-    /// <summary>收敛批项 1 — health 真值读取（身份戳+pid+图指纹——⑭对账真值源）</summary>
+    /// <summary>收敛批项 1 — health 真值读取（身份戳——⑭对账真值源）
+    /// G1 真机定案（2026-12-02 诊断插桩实证）：浩辰 DocumentManager 线程敏感——工作线程（COM 代理回调 tid≠mainTid）
+    /// 双入口（Application/Core.Application）均取 null；主线程直取正常（门B P2）。
+    /// health 改纯进程级信息（文档无关），文档维度交由主线程调度器（序 19 ⑫）后的 document 命令族——health 语义=连通+身份，符合 G1 验收。</summary>
     private static object HealthRead(Dictionary<string, object> p)
     {
-        var doc = GssoftApp.DocumentManager.MdiActiveDocument;
         return new Dictionary<string, object>
         {
             ["ok"] = true,
             ["pid"] = System.Diagnostics.Process.GetCurrentProcess().Id,
-            ["document_id"] = doc?.Name ?? "(无活动文档)",
+            ["main_thread_id"] = CadMcp.Bridge.Execution.GcadTransactionFactory.MainThreadId,
+            ["callback_thread_id"] = Environment.CurrentManagedThreadId,
             ["acad_version"] = ProductYear,   // #48：如实报壳版本
+            ["host"] = "gstarsoft",
         };
     }
 

@@ -61,6 +61,7 @@ public class App : IExtensionApplication
             Environment.SetEnvironmentVariable("CADMCP_FAMILY", "gstarsoft");
             BootDiag.Log($"③ family set -> {CadMcp.Bridge.Discovery.TransportDiscovery.DiscoveryDir}");
 
+            CadMcp.Bridge.Execution.GcadTransactionFactory.MainThreadId = Environment.CurrentManagedThreadId;   // G1 诊断：主线程 ID
             CadOps.ProductYear = ProductYearFromAssembly(typeof(App).Assembly.GetName().Name);   // #48：回执版本字段真源（序 6 版本串注入数据源）
             _app.Initialize(Token, productYear: CadOps.ProductYear);
             BootDiag.Log($"④ six-step done: {string.Join(",", _app.Steps)}");

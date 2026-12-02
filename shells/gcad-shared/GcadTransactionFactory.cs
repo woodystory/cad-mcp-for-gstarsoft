@@ -14,9 +14,19 @@ public sealed class GcadTransactionFactory : ICadTransactionFactory
     /// <summary>文档锁对象（M1.7 实测补——Idle 上下文写操作必须 LockDocument，否则 eLockViolation）</summary>
     private DocumentLock? _docLock;
 
+    /// <summary>G1 真机诊断：主线程 ID（壳 Initialize 记录）</summary>
+    public static int MainThreadId { get; set; }
+
     public ICadTransaction Begin()
     {
-        CadMcp.Bridge.Transport.LoopLog.Write("事务 Begin: 取文档");
+        CadMcp.Bridge.Transport.LoopLog.Write($"事务 Begin: 取文档 tid={Environment.CurrentManagedThreadId} mainTid={MainThreadId.Value}");
+        try
+        {
+            var docProbe = Gssoft.Gscad.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
+            var coreProbe = Gssoft.Gscad.ApplicationServices.Core.Application.DocumentManager.MdiActiveDocument;
+            CadMcp.Bridge.Transport.LoopLog.Write($"diag: app.doc={docProbe?.Name ?? "null"} core.doc={coreProbe?.Name ?? "null"}");
+        }
+        catch (Exception dxe) { CadMcp.Bridge.Transport.LoopLog.Write($"diag EX: {dxe.GetType().Name}: {dxe.Message}"); }
         var doc = GetActiveDocument()
                   ?? throw new InvalidOperationException("无活动文档");
         CadMcp.Bridge.Transport.LoopLog.Write("事务 Begin: LockDocument");

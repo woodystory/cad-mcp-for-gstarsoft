@@ -37,11 +37,25 @@ public sealed class CadOpProxy
         Current = this;
     }
 
-    /// <summary>COM 入口——收单线程调用（marshal 回主线程执行）——事务包裹走 Invoker（锁内复验+事务+Reattach 全链）</summary>
+    /// <summary>COM 入口——收单线程调用——事务包裹走 Invoker（锁内复验+事务+Reattach 全链）。
+    /// G1 真机定案（2026-12-02）：浩辰 DocumentManager 线程敏感（回调 tid≠mainTid，工作线程取文档恒 null），
+    /// 事务包裹（Begin→LockDocument）在工作线程必抛——文档族命令的主线程执行 = 序 19 ⑫ 调度器职责域；
+    /// G1 验收面 = health 直通（进程级身份，无文档依赖）。</summary>
     public string ExecuteCommand(string cmd, string paramsJson)
     {
         var p = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(paramsJson)
                 ?? new Dictionary<string, object>();
+        // G1 直通分支：health 无事务包裹（进程级信息——工作线程安全）
+        if (cmd == "health")
+        {
+            var healthData = _cadOp(cmd, p) is System.Collections.Generic.Dictionary<string, object> hd
+                ? hd
+                : new System.Collections.Generic.Dictionary<string, object> { ["raw"] = _cadOp(cmd, p) };
+            return System.Text.Json.JsonSerializer.Serialize(new System.Collections.Generic.Dictionary<string, object>
+            {
+                ["data"] = healthData,
+            });
+        }
         // M3.3-G4.1（契约②恢复）：_target 自证捕获——与直通分支同款（锁内事务捕获→回执附字段）
         object? targetStamp = null;
         var result = _invoker.Invoke<object>(

@@ -9,7 +9,7 @@ public sealed class DwgMcpConfig
     public int HttpPort { get; set; } = 8791;
     public bool ReadOnlyPolicy { get; set; } = true;                 // 只读模式（C 用例期=true）
     public bool SendCodeEnabled { get; set; } = false;               // 恒 false（v1.0）
-    public string[] SupportedVersions { get; set; } = ["2025", "2026", "2027"];
+    public string[] SupportedVersions { get; set; } = ["2023", "2024", "2025", "2026"];   // 序 6（壳⑦）：浩辰四版本批（2023/2024/2025/2026）
     public int ResponseBudgetBytes { get; set; } = 1_500_000;        // 回执预算（90MB 流式上限内的响应切片）
     public int CallTimeoutMs { get; set; } = 120_000;
     public string LogLevel { get; set; } = "Info";

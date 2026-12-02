@@ -437,7 +437,9 @@ public sealed class CommandDispatcher
             }
             catch (Exception ex)   // 业务异常（含事务内失败——D-3 Rollback 后 rethrow）→ 错误帧回执（不断连接）
             {
-                resp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "EXECUTION_ERROR", Message = ex.Message, Recovery = "检查参数后重试；文档状态已回滚（UNDO 零痕迹）" } };
+                // ⑬ diag 附加（A13 内建）：参数型异常携带原始值+类型——非法 handle 类错误直接可定位
+                var diag = NsMapper.BuildDiagFromException(ex, req.Params);
+                resp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "EXECUTION_ERROR", Message = ex.Message, Recovery = "检查参数后重试；文档状态已回滚（UNDO 零痕迹）", Diag = diag is null ? null : new Dictionary<string, object>(diag) } };
             }
         }
         catch (NotImplementedException ex)
@@ -448,6 +450,11 @@ public sealed class CommandDispatcher
         catch (Execution.TargetChangedException tex)
         {
             resp = new McpResponse { Id = req.Id, Ok = false, Error = ExecutionErrors.ToMcpError(tex) };
+        }
+        catch (Exception ex)   // ⑬ diag 直通分支通用 catch（无 ctx 场景——模拟管道/测试+真机直通）：A13 诊断附加
+        {
+            var diag = NsMapper.BuildDiagFromException(ex, req.Params);
+            resp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "EXECUTION_ERROR", Message = ex.Message, Recovery = "检查参数后重试", Diag = diag is null ? null : new Dictionary<string, object>(diag) } };
         }
 
         // ⑦⑧⑨ 隐私过滤+回执组装（⑩）

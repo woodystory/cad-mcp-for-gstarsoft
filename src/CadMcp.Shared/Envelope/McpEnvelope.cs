@@ -57,4 +57,8 @@ public sealed class McpError
     [JsonPropertyName("code")] public string Code { get; set; } = "";
     [JsonPropertyName("message")] public string Message { get; set; } = "";
     [JsonPropertyName("recovery")] public string Recovery { get; set; } = "";
+
+    /// <summary>⑬ diag 诊断字段（A13 内建——迁移清单 GetZ 案例教训）：错误路径携带原始值+类型，
+    /// 供 LLM/开发者定位参数转换类错误。可选字段（schema v3 增量承诺：不删不改名）。</summary>
+    [JsonPropertyName("diag")] public Dictionary<string, object>? Diag { get; set; }
 }

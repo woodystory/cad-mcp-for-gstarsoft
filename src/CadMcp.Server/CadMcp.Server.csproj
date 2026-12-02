@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\CadMcp.Shared\CadMcp.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
+    <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+    <PackageReference Include="System.Threading.Channels" Version="10.0.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <Target Name="CopyBridgeBundle" AfterTargets="Publish">
+    <ItemGroup>
+      <!-- #51：三壳 bundle 全量拷贝（此前只拷 acad25——#48 三壳落地时漏改，publish 永远只有 acad25，
+           #50 同步时镜像删除了提交包里的 acad26/27.dll → 2026/2027 无法加载） -->
+      <BridgeFiles Include="$(MSBuildThisFileDirectory)..\..\shells\acad25\bundle\**\*.*" />
+      <BridgeFiles Include="$(MSBuildThisFileDirectory)..\..\shells\acad26\bundle\**\*.*" />
+      <BridgeFiles Include="$(MSBuildThisFileDirectory)..\..\shells\acad27\bundle\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(BridgeFiles)" DestinationFiles="@(BridgeFiles->'$(PublishDir)bundle\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+</Project>

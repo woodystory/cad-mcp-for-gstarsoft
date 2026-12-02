@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "cad-mcp NDJSON Envelope (schema v3 compatible)",
+  "type": "object",
+  "definitions": {
+    "request": {
+      "type": "object",
+      "required": [
+        "id",
+        "cmd",
+        "auth_token"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "cmd": {
+          "type": "string"
+        },
+        "params": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "auth_token": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/definitions/targetContext"
+        }
+      },
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "required": [
+        "id",
+        "ok"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "result": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "error": {
+          "$ref": "#/definitions/mcpError"
+        },
+        "_target": {
+          "$ref": "#/definitions/targetStamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "targetContext": {
+      "type": "object",
+      "required": [
+        "protocol",
+        "pid",
+        "process_start_utc",
+        "document_id"
+      ],
+      "properties": {
+        "protocol": {
+          "type": "integer",
+          "const": 1
+        },
+        "pid": {
+          "type": "integer"
+        },
+        "process_start_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "selection_confirmed": {
+          "type": "boolean"
+        },
+        "document_id": {
+          "type": "string"
+        }
+      }
+    },
+    "targetStamp": {
+      "type": "object",
+      "required": [
+        "document_name",
+        "timestamp",
+        "entity_count"
+      ],
+      "properties": {
+        "document_name": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "entity_count": {
+          "type": "integer"
+        }
+      }
+    },
+    "mcpError": {
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "recovery"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "recovery": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/definitions/request"
+    },
+    {
+      "$ref": "#/definitions/response"
+    }
+  ]
+}

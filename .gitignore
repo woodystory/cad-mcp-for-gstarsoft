@@ -51,3 +51,8 @@ desktop.ini
 
 # ═══ 8 · 文档私有草稿（发布前定稿类——草稿不进仓，定稿才进） ═══
 docs/drafts/
+
+# ═══ 9 · 测试执行产物（TRX/结果文件——执行期生成，不入仓） ═══
+TestResults/
+*.trx
+*-results.txt

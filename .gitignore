@@ -1,0 +1,53 @@
+# ═══ 1 · 编译产物（永不入仓——产物由打包脚本生成，防 #51 式"包内产物与源码树脱节"） ═══
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# ═══ 2 · vendor-ref 整目录（红线纪律：SDK 头文件对照物只本地阅读——§11.2） ═══
+vendor-ref/
+
+# ═══ 3 · 敏感与私有文件（DLP 教训：加密/私有文件只本地阅读，永不复制进仓） ═══
+*.pdf.enc
+*.rar
+*.7z
+*.zip
+private/
+*.private.cs
+Secrets.*
+
+# ═══ 4 · 浩辰 SDK 相关（版权物：SDK DLL/头文件本身不入仓，只有引用路径） ═══
+*.grx
+GcDbMgd.dll
+GcMgd.dll
+GcCoreMgd.dll
+gmdb.dll
+gmap.dll
+GrxCAD*.dll
+Gssoft*.dll
+acdbmgd.dll
+accoremgd.dll
+acmgd.dll
+
+# ═══ 5 · 客户/业务数据（红线 #2：图纸与业务数据永不入仓——测试图只在本地） ═══
+*.dwg
+*.dxf
+test-data/
+sample-drawings/
+
+# ═══ 6 · 运行时产物（发现文件/日志/临时） ═══
+discovery/
+*.log
+*.tmp
+TEMP/
+
+# ═══ 7 · 备份与临时（防 S1-5 式 "git add -A" 把临时文件一锅端） ═══
+*.bak
+*~
+._*
+Thumbs.db
+desktop.ini
+
+# ═══ 8 · 文档私有草稿（发布前定稿类——草稿不进仓，定稿才进） ═══
+docs/drafts/

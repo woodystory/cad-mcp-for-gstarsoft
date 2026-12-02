@@ -18,6 +18,13 @@ namespace System.Runtime.CompilerServices
         public string FeatureName { get; }
         public bool IsOptional { get; set; }
     }
+
+    // 序 2 补（壳入口 BootDiag.ModuleInitializer 需要）——net5+ 内建，net48 手动 polyfill
+    [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
+    internal sealed class ModuleInitializerAttribute : Attribute
+    {
+        public ModuleInitializerAttribute() { }
+    }
 }
 
 namespace System.Diagnostics.CodeAnalysis

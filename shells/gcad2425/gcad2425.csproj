@@ -25,6 +25,8 @@
     <Compile Include="..\..\src\CadMcp.Bridge\**\*.cs"
              Exclude="..\..\src\CadMcp.Bridge\bin\**;..\..\src\CadMcp.Bridge\obj\**"
              LinkBase="Merged\Bridge" />
+    <!-- 壳入口五件（gcad-shared Link 复用——三壳源码零分叉，身份由程序集名推导） -->
+    <Compile Include="..\gcad-shared\*.cs" LinkBase="Shell" />
   </ItemGroup>
 
   <!-- net48 缺 System.Text.Json——NuGet 包补（8.0.x：与 net8 侧行为对齐） -->

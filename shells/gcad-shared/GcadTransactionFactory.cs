@@ -19,7 +19,7 @@ public sealed class GcadTransactionFactory : ICadTransactionFactory
 
     public ICadTransaction Begin()
     {
-        CadMcp.Bridge.Transport.LoopLog.Write($"事务 Begin: 取文档 tid={Environment.CurrentManagedThreadId} mainTid={MainThreadId.Value}");
+        CadMcp.Bridge.Transport.LoopLog.Write($"事务 Begin: 取文档 tid={Environment.CurrentManagedThreadId} mainTid={MainThreadId}");
         try
         {
             var docProbe = Gssoft.Gscad.ApplicationServices.Application.DocumentManager.MdiActiveDocument;

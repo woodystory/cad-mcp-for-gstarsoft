@@ -15,7 +15,8 @@ public static class McpToolFactory
     public static IEnumerable<ModelContextProtocol.Server.McpServerTool> BuildAll(DwgMcpConfig cfg)
     {
         var entries = ToolDirectory.Build();
-        var resolver = new TargetResolver(cfg.DiscoveryDir);
+        // 序 4 宿主位过滤（§7.1.1 契约③）：gcad server 固定期望 gstarsoft——三态甄别（通过/autodesk 拒/缺字段拒）
+        var resolver = new TargetResolver(cfg.DiscoveryDir, expectedHost: "gstarsoft");
 
         // sender 工厂：每次调用惰性解析发现文件 → 唯一目标 → Client（M2.2 语义——Resolve 四步）
         Func<LoggedCall.ISendBoundAsync> senderFactory = () =>

@@ -69,6 +69,7 @@ public sealed class GcadApp
             Transport = "pipe",
             Endpoint = $"cad-mcp-gstarsoft-{token}",
             AcadVersion = productYear ?? "2026",   // #48 多版本：壳注入产品年（2023/2024/2025/2026），默认最新——序 6 版本串注入的数据源
+            Host = "gstarsoft",                    // 序 4 宿主位（§4.6-A）：发现期甄别字段——gcad server 三态断言数据源
         });
         Steps.Add("step6-discovery");
         _pid = fakePid ?? System.Diagnostics.Process.GetCurrentProcess().Id;

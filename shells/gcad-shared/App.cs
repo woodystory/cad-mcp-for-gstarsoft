@@ -56,8 +56,9 @@ public class App : IExtensionApplication
         BootDiag.Log($"② Initialize entered (assembly={typeof(App).Assembly.GetName().Name})");
         try
         {
-            // M5-W1（家族隔离）：本壳家族标识——discovery 目录/管道名按家族隔离
-            Environment.SetEnvironmentVariable("CADMCP_FAMILY", Token);
+            // M5-W1（家族隔离）：本壳家族标识——discovery 目录按 §7.1.2④ 隔离目录常量
+            // SDP 定案目录 = %LOCALAPPDATA%\cad-mcp-gstarsoft\discovery\（非 token 级——per-pid/token 文件名已区分实例）
+            Environment.SetEnvironmentVariable("CADMCP_FAMILY", "gstarsoft");
             BootDiag.Log($"③ family set -> {CadMcp.Bridge.Discovery.TransportDiscovery.DiscoveryDir}");
 
             CadOps.ProductYear = ProductYearFromAssembly(typeof(App).Assembly.GetName().Name);   // #48：回执版本字段真源（序 6 版本串注入数据源）

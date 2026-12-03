@@ -44,6 +44,8 @@ public sealed class MainThreadExecutor
     {
         lock (_gate)
         {
+            if (_terminated)
+                throw new InvalidOperationException("MainThreadExecutor 已 Terminate——拒绝新任务（⑫ 无泄漏验收面）");
             var job = new Job { Work = work };
             _queue.Enqueue(job);
             return job;
@@ -155,5 +157,22 @@ public sealed class MainThreadExecutor
     }
 
     /// <summary>测试/状态查询：当前排队数</summary>
+    private volatile bool _terminated;
+
+    /// <summary>⑫ Terminate：队列清空 + 拒新入队（幂等——二次调用不抛）。壳退出时由驱动器统一调。</summary>
+    public void Terminate()
+    {
+        lock (_gate)
+        {
+            if (_terminated) return;            // 幂等
+            _terminated = true;
+            _queue.Clear();
+        }
+        LoopLog.Write("MainThreadExecutor.Terminate: 队列清空+拒新");
+    }
+
+    /// <summary>Terminate 后拒新入队（⑫ 无泄漏验收面）</summary>
+    public bool IsTerminated { get { lock (_gate) { return _terminated; } } }
+
     public int QueuedCount { get { lock (_gate) { return _queue.Count; } } }
 }

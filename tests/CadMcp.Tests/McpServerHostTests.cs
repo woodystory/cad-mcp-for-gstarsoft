@@ -1,4 +1,4 @@
-using CadMcp.Server.Config;
+﻿using CadMcp.Server.Config;
 using CadMcp.Server.Host;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -49,7 +49,7 @@ public class McpServerHostTests
         var meta = McpServerHost.BuildInitializeMetadata(new DwgMcpConfig());
         Assert.True(meta.ContainsKey("supported_versions"));
         Assert.Equal("stdio", meta["transport"]);
-        Assert.True((bool)meta["readonly"]!);
+        Assert.False((bool)meta["readonly"]!);   // 发布语义默认可写（P-06 改——与 DwgMcpConfigTests 同步）
     }
 
     [Fact]

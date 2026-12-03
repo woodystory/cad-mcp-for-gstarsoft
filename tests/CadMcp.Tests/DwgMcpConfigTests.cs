@@ -1,4 +1,4 @@
-using CadMcp.Server.Config;
+﻿using CadMcp.Server.Config;
 using Xunit;
 
 namespace CadMcp.Tests;
@@ -107,7 +107,7 @@ public class DwgMcpConfigTests : IDisposable
     public void Defaults_ReadOnly_True_SendCode_False()
     {
         var cfg = DwgMcpConfig.Load([], null);
-        Assert.True(cfg.ReadOnlyPolicy);                 // C 用例期只读默认
+        Assert.False(cfg.ReadOnlyPolicy);                // 发布语义默认可写（P-06 实测改——2026-12-03；DWGMCP_READONLY 可收紧）
         Assert.False(cfg.SendCodeEnabled);               // send_code 恒关
         Assert.Equal(["2023", "2024", "2025", "2026"], cfg.SupportedVersions);   // 序 6：浩辰四版本批（acad 原 [2025,2026,2027]）
     }

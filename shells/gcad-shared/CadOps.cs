@@ -1,12 +1,14 @@
 #if GCAD_2023_LEGACY
 using GrxCAD.ApplicationServices;
 using GrxCAD.Colors;
+using CadColor = GrxCAD.Colors.Color;
 using GrxCAD.DatabaseServices;
 using GrxCAD.Geometry;
 using GssoftApp = GrxCAD.ApplicationServices.Application;
 #else
 using Gssoft.Gscad.ApplicationServices;
 using Gssoft.Gscad.Colors;
+using CadColor = Gssoft.Gscad.Colors.Color;
 using Gssoft.Gscad.DatabaseServices;
 using Gssoft.Gscad.Geometry;
 using GssoftApp = Gssoft.Gscad.ApplicationServices.Application;   // G1 真机实测修正：Core.Application 在 COM marshal 上下文返回 null（同 GcadTransactionFactory）
@@ -906,7 +908,7 @@ private static object ListTextStyles(Dictionary<string, object> p)
         var changed = new Dictionary<string, object>();
         if (p.TryGetValue("color", out var col))
         {
-            ltr.Color = Color.FromColorIndex(ColorMethod.ByAci, (short)((System.Text.Json.JsonElement)col).GetInt16());
+            ltr.Color = CadColor.FromColorIndex(ColorMethod.ByAci, (short)((System.Text.Json.JsonElement)col).GetInt16());
             changed["color"] = "set";
         }
         if (p.TryGetValue("frozen", out var fr))
@@ -931,7 +933,7 @@ private static object ListTextStyles(Dictionary<string, object> p)
         }
         if (p.TryGetValue("color_index", out var ci))
         {
-            ent.Color = Color.FromColorIndex(ColorMethod.ByAci, (short)((System.Text.Json.JsonElement)ci).GetInt16());
+            ent.Color = CadColor.FromColorIndex(ColorMethod.ByAci, (short)((System.Text.Json.JsonElement)ci).GetInt16());
             changed["color_index"] = ent.Color.ColorIndex;
         }
         return new Dictionary<string, object> { ["handle"] = handle, ["changed"] = changed };
@@ -1232,7 +1234,7 @@ private static object ListTextStyles(Dictionary<string, object> p)
             {
                 var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForWrite);
                 var ltr = new LayerTableRecord { Name = name };
-                ltr.Color = Color.FromColorIndex(ColorMethod.ByAci, (short)color);
+                ltr.Color = CadColor.FromColorIndex(ColorMethod.ByAci, (short)color);
                 var ltrId = lt.Add(ltr);
                 tr.AddNewlyCreatedDBObject(ltr, true);
                 tr.Commit();

@@ -5,6 +5,7 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
     <DefineConstants>GCAD_2023_LEGACY</DefineConstants>
     <AssemblyName>gcad23</AssemblyName>
     <!-- 浩辰 SDK 路径（Directory.Build.props 集中定义） -->

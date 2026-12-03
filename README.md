@@ -56,7 +56,7 @@
 1. 下载 release zip（附 sha256）解压到无空格路径
 2. `powershell -ExecutionPolicy Bypass -File installer\install-gstarsoft.ps1 -Shell gcad26`
    （写注册表自启动键——浩辰**无 SECURELOAD 等价拦截**，MANAGED=1 免提示；脚本自动检测浩辰运行状态）
-3. 启动浩辰 → 宿主加自定义 MCP 连接器指向 `deploy\CadMcp.Server.exe --transport stdio`
+3. 启动浩辰 → 宿主加自定义 MCP 连接器：`command` = `deploy\CadMcp.Server.exe`、`args` = `["--transport","stdio"]`、**`env` 必须含 `"CADMCP_FAMILY": "gstarsoft"`**（家族隔离目录——缺此 env 会 TARGET_NOT_FOUND）
 4. 发 `gcad_health` 验证：期待 `ok:true + acad_version:<年份> + host:gstarsoft`
 
 **卸载**：`installer\uninstall-gstarsoft.ps1`（删键 + 部署清理；宿主连接器配置需手动移除）。

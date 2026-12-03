@@ -33,7 +33,11 @@ public class CommandCompletionDriverTests
             ex.Enqueue(() => executed.Add(DateTime.UtcNow));
 
         var deadline = DateTime.UtcNow.AddSeconds(2);
-        while (executed.Count < 5 && DateTime.UtcNow < deadline) Thread.Sleep(30);
+        while (executed.Count < 5 && DateTime.UtcNow < deadline)
+        {
+            System.Windows.Forms.Application.DoEvents();   // 泵消息——WinForms.Timer Tick 需要消息循环
+            Thread.Sleep(30);
+        }
 
         Assert.Equal(5, executed.Count);
         Assert.True(driver.PollDrainCount >= 1, "应有轮询搬运发生");
@@ -89,12 +93,12 @@ public class CommandCompletionDriverTests
     }
 
     [Fact]
-    public void ReadBypass_Capability_True_When_Alive()
+    public void ReadBypass_Capability_Conservative_False()
     {
-        // ⑰ 能力位联动：活体 SupportsReadBypass=true → Terminate 后 false
+        // ⑰ 能力位：19c 修正后 job 主线程执行——跨线程旁路前提消失，恒 false（β 重评）
         var (ex, _) = BuildExecutor();
         var driver = new CommandCompletionDriver(ex);
-        Assert.True(driver.SupportsReadBypass);
+        Assert.False(driver.SupportsReadBypass);   // 活体也 false——保守语义
         driver.Terminate();
         Assert.False(driver.SupportsReadBypass);
     }

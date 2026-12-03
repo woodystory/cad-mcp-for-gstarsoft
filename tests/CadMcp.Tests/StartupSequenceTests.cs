@@ -27,7 +27,11 @@ public class StartupSequenceTests
         var ran = false;
         ex.Enqueue(() => ran = true);
         var deadline = DateTime.UtcNow.AddSeconds(2);
-        while (!ran && DateTime.UtcNow < deadline) Thread.Sleep(30);
+        while (!ran && DateTime.UtcNow < deadline)
+        {
+            System.Windows.Forms.Application.DoEvents();   // 泵消息
+            Thread.Sleep(30);
+        }
         Assert.True(ran, "驱动器轮询应搬运 executor 队列（App 接线同构）");
     }
 

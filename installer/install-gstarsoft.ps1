@@ -42,17 +42,26 @@ foreach ($f in @($dllSrc, $serverSrc)) {
 }
 Write-Host "① 源就绪: $dllSrc"
 
-# ── ③ 部署（隔离目录——§7.1.2④ 口径）──
+# ── ③ 部署（隔离目录——§7.1.2④ 口径；server 整目录——deps/runtimeconfig/依赖 dll 全带，#51 产物物理齐全教训）──
 New-Item -ItemType Directory -Force -Path $DeployRoot | Out-Null
 Copy-Item $dllSrc -Destination $DeployRoot -Force
-Copy-Item $serverSrc -Destination $DeployRoot -Force
-if (Test-Path $serverExe) { Copy-Item $serverExe -Destination $DeployRoot -Force }
-# server 运行时依赖（发布产物整目录部署）
-if ($SourceDir -ne "" -and (Test-Path (Join-Path $SourceDir "server"))) {
-    Copy-Item (Join-Path $SourceDir "server\*") -Destination $DeployRoot -Force -Exclude "$Shell.dll"
+# server 整目录部署：开发布局=bin/Release/net8.0 全量；发布布局=server/ 目录全量
+$serverDirSrc = if ($SourceDir -ne "" -and (Test-Path (Join-Path $SourceDir "server"))) {
+    Join-Path $SourceDir "server"
+} elseif ($serverSrc -match "^(.+)\\CadMcp\.Server\.dll$") {
+    $Matches[1]   # 开发布局——server publish 输出目录
+} else { $null }
+if ($serverDirSrc -and (Test-Path $serverDirSrc)) {
+    Copy-Item (Join-Path $serverDirSrc "*") -Destination $DeployRoot -Force
+    $depCount = (Get-ChildItem $DeployRoot -File).Count
+    if (-not (Test-Path (Join-Path $DeployRoot "CadMcp.Server.runtimeconfig.json"))) {
+        throw "部署不完整：runtimeconfig.json 缺失（server 目录源不对——#51 产物物理齐全检查）"
+    }
+    Write-Host "② 部署完成: $DeployRoot（$depCount 文件——server 整目录含运行时依赖）"
+} else {
+    throw "server 目录定位失败（#51 缺件拒绝）——SourceDir=$SourceDir serverSrc=$serverSrc"
 }
 $deployedDll = Join-Path $DeployRoot "$Shell.dll"
-Write-Host "② 部署完成: $DeployRoot"
 
 # ── ④ 注册表键写入（版本腿映射）──
 # gcad23→R23 / gcad2425→R24+R25 双腿 / gcad26→R26（zh-CN\Applications——真机 2026-12-03 口径）

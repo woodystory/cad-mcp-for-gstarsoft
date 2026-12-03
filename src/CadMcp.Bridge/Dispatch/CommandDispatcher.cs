@@ -134,6 +134,25 @@ public sealed class CommandDispatcher
                                     (cmd2, p2) => { var r3 = _ctx.CadOp(cmd2, p2); return r3 is Dictionary<string, object> d3 ? d3 : new Dictionary<string, object> { ["raw"] = r3 }; },
                                     () => _ctx.CadOp("_target_stamp", new Dictionary<string, object>()) as Dictionary<string, object> ?? new Dictionary<string, object>());
                             });
+                            // ⑯ 删除式回退接线（19c 审计注记兑现）：逆序 erase CompletedHandles——经 CadOps erase_entity（事务上下文内）
+                            executor.SetDeleteRunner(pb =>
+                            {
+                                var erased = 0;
+                                var failed = new List<string>();
+                                foreach (var h in pb.CompletedHandles.AsEnumerable().Reverse())
+                                {
+                                    try
+                                    {
+                                        var r = _ctx.CadOp("erase_entity", new Dictionary<string, object> { ["handle"] = h });
+                                        if (r is Dictionary<string, object> rd && (!rd.TryGetValue("ok", out var okv) || okv is true || okv?.ToString() == "True"))
+                                            erased++;
+                                        else
+                                            failed.Add(h);
+                                    }
+                                    catch { failed.Add(h); }
+                                }
+                                return new Execution.BatchExecutor.DeleteRollbackResult { ErasedCount = erased, FailedHandles = failed };
+                            });
                             var result = executor.Execute(ops,
                                 (cmd, p) => { var r = _ctx.CadOp(cmd, p); return r is Dictionary<string, object> d ? d : new Dictionary<string, object> { ["raw"] = r }; },
                                 () => _ctx.CadOp("_target_stamp", new Dictionary<string, object>()) as Dictionary<string, object> ?? new Dictionary<string, object>());

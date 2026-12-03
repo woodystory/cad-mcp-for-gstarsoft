@@ -38,12 +38,7 @@ foreach ($f in $requiredShells) {
 foreach ($f in $requiredServer) {
     if (-not (Test-Path "$staging/server/$f")) { $missing += "server/$f" }
 }
-# 共享层依赖经壳 publish 输出传递——三壳任一目录应含
-$sharedOk = $false
-foreach ($s in $shells) {
-    if ((Test-Path "$staging/shells/CadMcp.Bridge.dll") -or (Test-Path "$staging/server/CadMcp.Bridge.dll")) { $sharedOk = $true; break }
-}
-if (-not $sharedOk) { $missing += "CadMcp.Bridge.dll（共享层）" }
+# 注：gcad 壳=单文件合并（Bridge/Shared 源码内联进壳 dll——壳 csproj Compile Include）——无独立 Bridge.dll 断言项（acad bundle 布局差异点）
 if ($missing.Count -gt 0) {
     throw "缺件拒绝：$($missing -join ', ') —— 打包中止（#51：验收入口=包内产物物理齐全）"
 }

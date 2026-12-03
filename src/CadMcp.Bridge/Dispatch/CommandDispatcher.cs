@@ -97,7 +97,12 @@ public sealed class CommandDispatcher
         catch (NotImplementedException) when (_ctx?.CadOp is not null && (req.Cmd == "batch_execute" || req.Cmd == "resume_batch"))
         {
             // M3.1-D1 真机接线 v2（T2 实证修正）：**共享单事务**——整批包在 Invoke(tx=>...) 里，暂停时 tx 存薄桥内存（§6.2 事务保持打开）
-            try
+            // 19c 修正（2026-12-03 盲区二）：浩辰无 COM marshal——本分支原在收单线程直接 Invoke（tid=12 取文档 null，batch 首帧即败）。
+            // 整体投递主线程（⑫ WinForms.Timer 链 ExecuteOnMainThread）——与 C 族同链；事务/暂停态跨请求语义不变。
+            resp = _ctx.Executor.ExecuteOnMainThread<McpResponse>(() =>
+            {
+                McpResponse innerResp = null!;
+                try
             {
                 if (req.Cmd == "batch_execute")
                 {
@@ -115,7 +120,7 @@ public sealed class CommandDispatcher
                         }
                         ops.Add(op);
                     }
-                    resp = _ctx.Invoker.Invoke<object>(
+                    innerResp = _ctx.Invoker.Invoke<object>(
                         tx =>
                         {
                             var executor = new Execution.BatchExecutor((cmd, p) =>
@@ -204,13 +209,13 @@ public sealed class CommandDispatcher
                         }
                         if (!string.IsNullOrEmpty(curDocId) && !string.Equals(curDocId, paused.DocumentId, StringComparison.OrdinalIgnoreCase))
                         {
-                            resp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "DOCUMENT_CHANGED", Message = $"暂停时图 {paused.DocumentId}，当前图 {curDocId}——切回后重发或确认改批", Recovery = "切回暂停时的活动图后重发 resume_batch" } };
-                            return resp;
+                            innerResp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "DOCUMENT_CHANGED", Message = $"暂停时图 {paused.DocumentId}，当前图 {curDocId}——切回后重发或确认改批", Recovery = "切回暂停时的活动图后重发 resume_batch" } };
+                            return innerResp;
                         }
                     }
                     if (paused is null)
                     {
-                        resp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "BATCH_ALREADY_RESOLVED", Message = "无暂停中的批量或 batch_id 不匹配", Recovery = "使用 paused 回执中的 batch_id" } };
+                        innerResp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "BATCH_ALREADY_RESOLVED", Message = "无暂停中的批量或 batch_id 不匹配", Recovery = "使用 paused 回执中的 batch_id" } };
                     }
                     else if (decision == "skip" && _ctx.ProxyCommand is not null)
                             {
@@ -251,7 +256,7 @@ public sealed class CommandDispatcher
                             paused.SharedTxn = null;
                             paused.SharedTxnPending = false;
                             Execution.BatchExecutor.ResolvePaused(batchId);
-                            resp = new McpResponse { Id = req.Id, Ok = true, Result = new Dictionary<string, object> { ["batch_id"] = batchId, ["decision"] = "skip", ["completed"] = done.Count, ["failed"] = failList.Count, ["results"] = done, ["failures"] = failList, ["note"] = $"跳过失败项——剩余 {done.Count + failList.Count} 项已逐个经 COM 代理执行完成" } };
+                            innerResp = new McpResponse { Id = req.Id, Ok = true, Result = new Dictionary<string, object> { ["batch_id"] = batchId, ["decision"] = "skip", ["completed"] = done.Count, ["failed"] = failList.Count, ["results"] = done, ["failures"] = failList, ["note"] = $"跳过失败项——剩余 {done.Count + failList.Count} 项已逐个经 COM 代理执行完成" } };
                             }
                             else
                     {
@@ -272,7 +277,7 @@ public sealed class CommandDispatcher
                             paused.SharedTxn = null;
                             paused.SharedTxnPending = false;
                             Execution.BatchExecutor.ResolvePaused(batchId);
-                                resp = new McpResponse { Id = req.Id, Ok = true, Result = new Dictionary<string, object> { ["batch_id"] = batchId, ["decision"] = "stop", ["kept"] = paused.CompletedHandles.Count, ["remaining_dropped"] = paused.RemainingOps.Count, ["note"] = $"停止完成——已完成 {paused.CompletedHandles.Count} 项保留（已固化），剩余 {paused.RemainingOps.Count} 项放弃" } };
+                                innerResp = new McpResponse { Id = req.Id, Ok = true, Result = new Dictionary<string, object> { ["batch_id"] = batchId, ["decision"] = "stop", ["kept"] = paused.CompletedHandles.Count, ["remaining_dropped"] = paused.RemainingOps.Count, ["note"] = $"停止完成——已完成 {paused.CompletedHandles.Count} 项保留（已固化），剩余 {paused.RemainingOps.Count} 项放弃" } };
                                 goto __resume_done;
                             }
                             // decision == "rollback"（默认）：COM 代理删除式回退（逐 handle 一次代理调用）
@@ -288,7 +293,7 @@ public sealed class CommandDispatcher
                                 }
                                 catch (Exception ex2) { failed.Add($"{h}:{ex2.Message}"); }
                             }
-                            resp = new McpResponse { Id = req.Id, Ok = true, Result = new Dictionary<string, object> { ["batch_id"] = batchId, ["decision"] = "rollback", ["erased"] = erased.Count, ["failed_erase"] = failed, ["note"] = $"删除式回退完成（COM 代理通道）——已擦除 {erased.Count}/{paused.CompletedHandles.Count} 项", ["verify_hint"] = "query_entities 核对" } };
+                            innerResp = new McpResponse { Id = req.Id, Ok = true, Result = new Dictionary<string, object> { ["batch_id"] = batchId, ["decision"] = "rollback", ["erased"] = erased.Count, ["failed_erase"] = failed, ["note"] = $"删除式回退完成（COM 代理通道）——已擦除 {erased.Count}/{paused.CompletedHandles.Count} 项", ["verify_hint"] = "query_entities 核对" } };
                             // M5-#38：SharedTxn 显式收尾（防句柄泄漏——外层已 Commit 场景=无操作）
                             var txnEndC = paused.SharedTxn;
                             if (txnEndC is not null)
@@ -336,7 +341,7 @@ public sealed class CommandDispatcher
                             paused.SharedTxn = null;
                             paused.SharedTxnPending = false;
                             Execution.BatchExecutor.ResolvePaused(batchId);
-                            resp = new McpResponse { Id = req.Id, Ok = true, Result = new Dictionary<string, object> { ["batch_id"] = batchId, ["decision"] = "skip", ["completed"] = done.Count, ["failed"] = failList.Count, ["results"] = done, ["failures"] = failList, ["note"] = $"跳过失败项——剩余 {done.Count + failList.Count} 项已逐个经 COM 代理执行完成" } };
+                            innerResp = new McpResponse { Id = req.Id, Ok = true, Result = new Dictionary<string, object> { ["batch_id"] = batchId, ["decision"] = "skip", ["completed"] = done.Count, ["failed"] = failList.Count, ["results"] = done, ["failures"] = failList, ["note"] = $"跳过失败项——剩余 {done.Count + failList.Count} 项已逐个经 COM 代理执行完成" } };
                         }
                         else
                         {
@@ -377,7 +382,7 @@ public sealed class CommandDispatcher
                             }
                         }, 8000);   // 快速失败（8s）——超时标记死→LLM 重发走代理
                         // 超时时 paused 保留（重发走代理需要）——正常完成才清
-                        resp = new McpResponse { Id = req.Id, Ok = true, Result = mainResp as Dictionary<string, object> ?? new Dictionary<string, object> { ["raw"] = mainResp } };
+                        innerResp = new McpResponse { Id = req.Id, Ok = true, Result = mainResp as Dictionary<string, object> ?? new Dictionary<string, object> { ["raw"] = mainResp } };
                         }   // else（通道选择）闭合
                     }
                 }
@@ -385,12 +390,14 @@ public sealed class CommandDispatcher
             catch (TimeoutException)
             {
                 CadOpContext.MainChannelDead = true;   // resume 超时也标记——LLM 重发走代理
-                resp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "EXECUTION_TIMEOUT", Message = "主线程队列超时（已切换 COM 代理通道）", Recovery = "重发本 resume_batch——下一帧起走代理通道" } };
+                innerResp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "EXECUTION_TIMEOUT", Message = "主线程队列超时（已切换 COM 代理通道）", Recovery = "重发本 resume_batch——下一帧起走代理通道" } };
             }
             catch (Exception ex)
             {
-                resp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "EXECUTION_ERROR", Message = ex.Message, Recovery = "检查 ops 结构后重试；文档状态已回滚" } };
+                innerResp = new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "EXECUTION_ERROR", Message = ex.Message, Recovery = "检查 ops 结构后重试；文档状态已回滚" } };
             }
+                return innerResp;
+            });   // ExecuteOnMainThread 主线程投递闭合（19c 盲区二修正）
         }
         catch (NotImplementedException) when (_ctx?.CadOp is not null && ParamSchemas.All.ContainsKey(req.Cmd))
         {

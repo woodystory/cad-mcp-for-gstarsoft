@@ -95,8 +95,24 @@ public static class CadOps
     private static object HealthRead(Dictionary<string, object> p)
     {
         var proc = System.Diagnostics.Process.GetCurrentProcess();
-        Microsoft.Gcad.ApplicationServices.Document? doc = null;
+        object? doc = null;
         try { doc = GssoftApp.DocumentManager?.MdiActiveDocument; } catch { }
+        // §9.1.0 P-06 缺陷③修（2026-12-03）：宿主 LLM 构造 target 的材料必须齐——
+        // ①process_start_utc（TargetStamp 协议字段）②活动图名+指纹（绑定确认材料）
+        // 反射取值（双世系通用——GrxCAD/Gssoft 类型不同名，dynamic 又缺 net48 CSharp binder）
+        string? docName = null;
+        int fingerprint = 0;
+        if (doc is not null)
+        {
+            docName = doc.GetType().GetProperty("Name")?.GetValue(doc) as string;
+            var db = doc.GetType().GetProperty("Database")?.GetValue(doc);
+            if (db is not null)
+            {
+                var ec = db.GetType().GetProperty("EntityCount")?.GetValue(db);
+                if (ec is int i) fingerprint = i;
+            }
+        }
+        if (string.IsNullOrWhiteSpace(docName)) docName = null;
         return new Dictionary<string, object>
         {
             ["ok"] = true,
@@ -106,10 +122,8 @@ public static class CadOps
             ["callback_thread_id"] = Environment.CurrentManagedThreadId,
             ["acad_version"] = ProductYear,   // #48：如实报壳版本
             ["host"] = "gstarsoft",
-            // §9.1.0 P-06 缺陷③修（2026-12-03）：宿主 LLM 构造 target 的材料必须齐——
-            // ①process_start_utc（TargetStamp 协议字段）②活动图名+指纹（绑定确认材料）
-            ["active_document"] = doc is null ? null : System.IO.Path.GetFileName(doc.Name),
-            ["fingerprint"] = doc?.Database?.EntityCount ?? 0,   // 图指纹（实体计数口径——与 get_doc_info 一致）
+            ["active_document"] = docName,
+            ["fingerprint"] = fingerprint,   // 图指纹（实体计数口径——与 get_doc_info 一致）
         };
     }
 
@@ -216,11 +230,20 @@ private static Dictionary<string, object> EntitySummary(Transaction tr, Entity e
 
 private static object GetDocInfo(Dictionary<string, object> p)
 {
-    var doc = GssoftApp.DocumentManager.MdiActiveDocument;
-    var db = doc!.Database;
+    // §9.1.0 P 链缺陷①修（2026-12-03）：MdiActiveDocument 可能为 null（启动期/多文档切换瞬间）+ 未保存新建文档 Name 可能异常——防御式返回
+    var doc = GssoftApp.DocumentManager?.MdiActiveDocument;
+    if (doc is null)
+        return new Dictionary<string, object>
+        {
+            ["name"] = null,
+            ["error_hint"] = "no active document (浩辰启动期或文档切换瞬间)——稍后重试或先新建/打开文档",
+        };
+    var db = doc.Database;
+    var docName = doc.Name;
+    if (string.IsNullOrWhiteSpace(docName)) docName = "Drawing1.dwg (unsaved)";
     return new Dictionary<string, object>
     {
-        ["name"] = doc.Name,
+        ["name"] = docName,
         ["path"] = "(见 name)",
         ["acad_version"] = ProductYear,   // #48：如实报壳版本
         ["extmin"] = new Dictionary<string, object> { ["x"] = db.Extmin.X, ["y"] = db.Extmin.Y },
@@ -1056,7 +1079,22 @@ private static object ListTextStyles(Dictionary<string, object> p)
                 {
         // M5-#24 修 v2（死锁）：SendStringToExecute 在 Invoke 事务内投递 NEW=当前文档在 Commit 前被排队关闭→卡死
         // 修：事务 Commit 后由 Idle 队列消化投递的 NEW（CAD 原生行为——SendStringToExecute 入队，事务结束才执行）
+        // §9.1.0 P 链缺陷②修（2026-12-03）：NEW 对未保存文档会弹'是否保存'模态（真机卡住实证）——
+        // 预检活动文档未保存状态，带 discard_unsaved=true 才继续，否则返工提示（不弹窗）
         var template = p.TryGetValue("template", out var t) ? ((System.Text.Json.JsonElement)t).GetString()! : null;
+        var discard = p.TryGetValue("discard_unsaved", out var d) && ((System.Text.Json.JsonElement)d).GetBoolean();
+        var doc0 = GssoftApp.DocumentManager.MdiActiveDocument;
+        if (doc0 is null)
+            return new Dictionary<string, object> { ["queued"] = false, ["error_hint"] = "无活动文档——请手动 Ctrl+N 或先开图" };
+        var unsaved = string.IsNullOrWhiteSpace(System.IO.Path.GetDirectoryName(doc0.Name))
+                      || doc0.Name.Contains("Drawing");   // 启发式：无路径/Name 含 Drawing=未保存新建（浩辰无公开 IsSaved）
+        if (unsaved && !discard)
+            return new Dictionary<string, object>
+            {
+                ["queued"] = false,
+                ["error_hint"] = $"当前文档 {doc0.Name} 未保存——NEW 会弹保存确认模态。请先保存/关闭，或带 discard_unsaved=true 静默放弃当前文档",
+                ["needs_discard_confirm"] = true,
+            };
         var cmd = template is null ? "_.NEW " : $"_.NEW \"{template}\" ";
         var doc = GssoftApp.DocumentManager.MdiActiveDocument;
         if (doc is null)

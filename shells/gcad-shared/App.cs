@@ -66,7 +66,9 @@ public class App : IExtensionApplication
             _app.Initialize(Token, productYear: CadOps.ProductYear);
             BootDiag.Log($"④ six-step done: {string.Join(",", _app.Steps)}");
 
-            _app.Invoker.SetIdleReattach(() => { });   // 占位：浩辰调度器无 Reattach 语义（序 19a 随 ⑫ 调度器接入再实装）
+            // ⑨b 正式接线（序 19a）：⑫ CommandCompletionDriver 替换 Inline 占位——轮询兜底+加速器注册位
+            SchedulerDriver = new CadMcp.Bridge.Execution.CommandCompletionDriver(_app.Executor, pollIntervalMs: 300);
+            _app.Invoker.SetIdleReattach(() => { });   // 浩辰调度器无 Reattach 语义（P5 F=0）——空操作保留接口形状（调用方无感）
             // #1 COM 代理：主线程创建注册（Initialize 天然主线程——COM RCW 跨线程 marshal 前提）
             new CadOpProxy((cmd, p) => CadOps.Execute(cmd, p), _app.Invoker, new GcadTransactionFactory());   // Current = this（主线程创建）
             var ctx = new CadMcp.Bridge.Dispatch.CadOpContext       // Initialize 后取新 Executor 引用
@@ -94,11 +96,15 @@ public class App : IExtensionApplication
         }
     }
 
-    /// <summary>壳① — CAD 卸载时清理（序 19a：Terminate 解挂步在此扩展）</summary>
+    /// <summary>⑨b 驱动器静态引用（Terminate 逆序解挂用——Initialize 创建）</summary>
+    public static CadMcp.Bridge.Execution.CommandCompletionDriver? SchedulerDriver { get; private set; }
+
+    /// <summary>壳① — CAD 卸载时清理（⑨b：Terminate 逆序解挂——先驱动器停轮询/解加速器，再 app 停收单清发现）</summary>
     public void Terminate()
     {
         BootDiag.Log("⑥ Terminate called");
-        _app.Terminate(Token);
+        SchedulerDriver?.Terminate();      // 逆序第一步：驱动器解挂（Timer 停+加速器清+队列清空+拒新）
+        _app.Terminate(Token);             // 逆序第二步：停收单→自属清理
     }
 
     /// <summary>壳程序集名 → 产品年（gcad23=2023 / gcad2425=2024,2025 双版本 / gcad26=2026）——序 6 版本串注入真源</summary>

@@ -20,6 +20,7 @@ public sealed class GcadTransactionFactory : ICadTransactionFactory
     public ICadTransaction Begin()
     {
         CadMcp.Bridge.Transport.LoopLog.Write($"事务 Begin: 取文档 tid={Environment.CurrentManagedThreadId} mainTid={MainThreadId}");
+#if !GCAD_2023_LEGACY
         try
         {
             var docProbe = Gssoft.Gscad.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
@@ -27,6 +28,7 @@ public sealed class GcadTransactionFactory : ICadTransactionFactory
             CadMcp.Bridge.Transport.LoopLog.Write($"diag: app.doc={docProbe?.Name ?? "null"} core.doc={coreProbe?.Name ?? "null"}");
         }
         catch (Exception dxe) { CadMcp.Bridge.Transport.LoopLog.Write($"diag EX: {dxe.GetType().Name}: {dxe.Message}"); }
+#endif
         var doc = GetActiveDocument()
                   ?? throw new InvalidOperationException("无活动文档");
         CadMcp.Bridge.Transport.LoopLog.Write("事务 Begin: LockDocument");

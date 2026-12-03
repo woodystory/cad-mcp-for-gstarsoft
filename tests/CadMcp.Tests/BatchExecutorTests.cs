@@ -125,14 +125,17 @@ public class BatchExecutorTests
     [Fact]
     public void Resume_Rollback_Notes_Undo()
     {
-        var exec = NewExec();
+        // ⑯ 语义更新：rollback = 删除式回退（UNDO 提示为 acad 遗留——浩辰按 handle erase）
+        // 场景：真实暂停态（Execute 硬失败）→ 注入 deleteRunner → 回执 delete-by-handle + erased_count
         var ops = new List<Dictionary<string, object>> { new() { ["cmd"] = "x" }, new() { ["cmd"] = "boom" } };
         var bad = NewExec((cmd, p) => cmd == "boom" ? throw new InvalidOperationException("e") : new McpResponse { Id = "", Ok = true, Result = new Dictionary<string, object>() });
         bad.Execute(ops, (cmd, p) => bad.RunSinglePublic(cmd, p), () => new Dictionary<string, object>());
         var batchId = BatchExecutor.CurrentPaused!.BatchId;
-        var r = exec.Resume(batchId, "rollback");
+        bad.SetDeleteRunner(pb => new BatchExecutor.DeleteRollbackResult { ErasedCount = pb.CompletedHandles.Count, FailedHandles = new() });
+        var r = bad.Resume(batchId, "rollback");
+        Assert.True(r.Ok, r.Error?.Message);
         var result = (Dictionary<string, object>)r.Result!;
-        Assert.Contains("UNDO", result["note"].ToString()!);
+        Assert.Equal("delete-by-handle", result["rollback_style"].ToString()!);   // ⑯ 新键
     }
 
     [Fact]

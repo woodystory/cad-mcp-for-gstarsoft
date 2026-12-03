@@ -41,6 +41,9 @@ public sealed class BatchExecutor
     public static PausedBatch? CurrentPausedById(string batchId) => _paused.TryGetValue(batchId, out var pb) ? pb : null;
     public static void ResolvePaused(string batchId) => _paused.Remove(batchId);
 
+    /// <summary>测试钩子（InternalsVisibleTo CadMcp.Tests）——预置暂停态（决策链单测用）</summary>
+    internal static void TestSeedPaused(string batchId, PausedBatch pb) => _paused[batchId] = pb;
+
     private readonly Func<string, Dictionary<string, object>, Dictionary<string, object>> _dispatchSingle;   // 逐项走完整派发链
     private Func<List<Dictionary<string, object>>, McpResponse>? _skipRunner;                 // skip 续跑回调（编排层注入——含共享事务上下文）
 
@@ -77,6 +80,18 @@ public sealed class BatchExecutor
     /// <summary>⑫⑬ 逐项执行+回执汇总——共享同一事务（§6.2：all-or-nothing）+ 硬失败暂停（事务保持打开）
     /// dispatchTxn：调用方提供的"在共享事务内执行单命令"回调（BatchExecutor 不持有事务——事务由薄桥编排层持有）
     /// </summary>
+    private Func<PausedBatch, DeleteRollbackResult>? _deleteRunner;
+
+    /// <summary>⑯ 删除式回退回调注入（编排层传——同 SetSkipRunner 模式）：逆序 erase CompletedHandles</summary>
+    public void SetDeleteRunner(Func<PausedBatch, DeleteRollbackResult> runner) => _deleteRunner = runner;
+
+    /// <summary>⑯ 删除式回退结果（erase 成功数+失败清单——回执数字面）</summary>
+    public sealed class DeleteRollbackResult
+    {
+        public required int ErasedCount { get; init; }
+        public required List<string> FailedHandles { get; init; }
+    }
+
     public McpResponse Execute(List<Dictionary<string, object>> ops,
         Func<string, Dictionary<string, object>, Dictionary<string, object>> execOpInTxn,
         Func<Dictionary<string, object>> captureTarget)
@@ -185,7 +200,10 @@ public sealed class BatchExecutor
         switch (decision)
         {
             case "rollback":
-                // γ 回退：已完成项由调用方 UNDO（AutoCAD 时间逆序撤 AI 批——§6.2 决议：不做来源挑选）
+                // ⑯ 浩辰定案：删除式回退（按 CompletedHandles 逆序逐个 erase——§6.2 第三层；acad UNDO 语义不继承）
+                if (_deleteRunner is null)
+                    return new McpResponse { Id = "", Ok = false, Error = new McpError { Code = "EXECUTION_ERROR", Message = "删除式回退回调未注入", Recovery = "薄桥编排层需注入 SetDeleteRunner（erase_entity 逐 handle）" } };
+                var rb = _deleteRunner(paused);
                 return new McpResponse
                 {
                     Id = "",
@@ -194,8 +212,10 @@ public sealed class BatchExecutor
                     {
                         ["batch_id"] = paused.BatchId,
                         ["decision"] = "rollback",
-                        ["note"] = $"已完成 {paused.CompletedCount} 项——回退走 AutoCAD UNDO（时间逆序一次撤本批，§6.2 决议）；剩余 {paused.RemainingOps.Count} 项已丢弃",
-                        ["undo_hint"] = "Ctrl+Z 或 UNDO 命令按 UNDO 栈撤本批",
+                        ["rollback_style"] = "delete-by-handle",   // ⑯ 回执结构不变原则：新增键不改旧键
+                        ["erased_count"] = rb.ErasedCount,
+                        ["erase_failed"] = rb.FailedHandles,
+                        ["note"] = $"删除式回退完成——按 handle 精确 erase 已完成 {rb.ErasedCount}/{paused.CompletedHandles.Count} 项（C3-U3 UNDO 栈状态待真机记录——文案后缀挂 U3）",
                     },
                 };
             case "stop":

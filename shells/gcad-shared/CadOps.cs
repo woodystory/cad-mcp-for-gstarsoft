@@ -1,4 +1,4 @@
-#if GCAD_2023_LEGACY
+﻿#if GCAD_2023_LEGACY
 using GrxCAD.ApplicationServices;
 using GrxCAD.Colors;
 using CadColor = GrxCAD.Colors.Color;
@@ -94,14 +94,22 @@ public static class CadOps
     /// health 改纯进程级信息（文档无关），文档维度交由主线程调度器（序 19 ⑫）后的 document 命令族——health 语义=连通+身份，符合 G1 验收。</summary>
     private static object HealthRead(Dictionary<string, object> p)
     {
+        var proc = System.Diagnostics.Process.GetCurrentProcess();
+        Microsoft.Gcad.ApplicationServices.Document? doc = null;
+        try { doc = GssoftApp.DocumentManager?.MdiActiveDocument; } catch { }
         return new Dictionary<string, object>
         {
             ["ok"] = true,
-            ["pid"] = System.Diagnostics.Process.GetCurrentProcess().Id,
+            ["pid"] = proc.Id,
+            ["process_start_utc"] = proc.StartTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"),
             ["main_thread_id"] = CadMcp.Bridge.Execution.GcadTransactionFactory.MainThreadId,
             ["callback_thread_id"] = Environment.CurrentManagedThreadId,
             ["acad_version"] = ProductYear,   // #48：如实报壳版本
             ["host"] = "gstarsoft",
+            // §9.1.0 P-06 缺陷③修（2026-12-03）：宿主 LLM 构造 target 的材料必须齐——
+            // ①process_start_utc（TargetStamp 协议字段）②活动图名+指纹（绑定确认材料）
+            ["active_document"] = doc is null ? null : System.IO.Path.GetFileName(doc.Name),
+            ["fingerprint"] = doc?.Database?.EntityCount ?? 0,   // 图指纹（实体计数口径——与 get_doc_info 一致）
         };
     }
 

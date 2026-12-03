@@ -1,4 +1,4 @@
-using CadMcp.Server.Client;
+﻿using CadMcp.Server.Client;
 using Xunit;
 
 namespace CadMcp.Tests;
@@ -9,13 +9,13 @@ public class FailureMatrixTests
     [Theory]
     [InlineData("UNKNOWN_COMMAND", "自改参数")]
     [InlineData("INVALID_PARAMS", "修正后重试")]
-    [InlineData("TARGET_LOST", "acad_health")]
+    [InlineData("TARGET_LOST", "gcad_health")]
     [InlineData("TARGET_CHANGED", "重绑后重试")]
     [InlineData("CONNECT_TIMEOUT", "安全重试")]
     [InlineData("READ_TIMEOUT", "queued")]
-    [InlineData("WRITE_TIMEOUT", "先 acad_health")]
+    [InlineData("WRITE_TIMEOUT", "先 gcad_health")]
     [InlineData("TARGET_UNCONFIRMED", "先验证")]
-    [InlineData("DOCUMENT_UNCONFIRMED", "acad_get_doc_info")]
+    [InlineData("DOCUMENT_UNCONFIRMED", "gcad_get_doc_info")]
     [InlineData("DOCUMENT_CHANGED", "重绑后重试")]
     [InlineData("AMBIGUOUS_TARGET", "pid:")]
     [InlineData("TARGET_NOT_FOUND", "请重启 AutoCAD 初始化建立连接")]
@@ -29,7 +29,7 @@ public class FailureMatrixTests
     [Fact]
     public void Unknown_Code_Falls_Back()
     {
-        Assert.Contains("acad_health", FailureMatrix.Recovery("SOMETHING_NEW"));
+        Assert.Contains("gcad_health", FailureMatrix.Recovery("SOMETHING_NEW"));
     }
 
     /// <summary>全仓已知错误码清单（17 条——2026-11-20 全仓 grep 盘点：Dispatch/Gate/Resolver/Binding/Matrix 产生点）</summary>

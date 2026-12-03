@@ -1,4 +1,4 @@
-using CadMcp.Server.Config;
+﻿using CadMcp.Server.Config;
 using CadMcp.Server.Tools;
 
 namespace CadMcp.Server.Policies;
@@ -21,7 +21,7 @@ public static class CallGates
         }
 
         // 闸 2：SendCodePolicy——send_code 恒拒（v1.0 占位）
-        if (toolName == "acad_send_code" || toolName.EndsWith("send_code", StringComparison.Ordinal))
+        if (toolName == "gcad_send_code" || toolName.EndsWith("send_code", StringComparison.Ordinal))
             return GateVerdict.PolicySendCodeDisabled;
 
         return GateVerdict.Pass;

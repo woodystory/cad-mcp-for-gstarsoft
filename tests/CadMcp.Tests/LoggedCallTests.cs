@@ -1,4 +1,4 @@
-using CadMcp.Server.Config;
+﻿using CadMcp.Server.Config;
 using CadMcp.Server.Orchestration;
 using CadMcp.Shared.Envelope;
 using CadMcp.Shared.Errors;
@@ -28,20 +28,20 @@ public class LoggedCallTests
     public void Six_Steps_Log_Complete()
     {
         var sender = new FakeSender();
-        var r = LoggedCall.Run("acad_health", new Dictionary<string, object>(), Cfg, sender, owner: null);
+        var r = LoggedCall.Run("gcad_health", new Dictionary<string, object>(), Cfg, sender, owner: null);
         Assert.True(r.PassedGates);
         Assert.Equal(6, r.StepLog.Count);                       // 六步日志全
         Assert.Contains("①只读闸", r.StepLog[0]);
         Assert.Contains("⑥SendBoundAsync", r.StepLog[5]);
         Assert.Single(sender.Sent);                             // health 派单
-        Assert.Equal("health", sender.Sent[0].cmd);             // acad_ 前缀已剥
+        Assert.Equal("health", sender.Sent[0].cmd);             // gcad_ 前缀已剥
     }
 
     [Fact]
     public void ReadOnly_Gate_Short_Circuits_Before_Sender()
     {
         var sender = new FakeSender();
-        var r = LoggedCall.Run("acad_create_line", new Dictionary<string, object>(), Cfg, sender, owner: null);
+        var r = LoggedCall.Run("gcad_create_line", new Dictionary<string, object>(), Cfg, sender, owner: null);
         Assert.False(r.PassedGates);
         Assert.Equal("POLICY_READONLY", r.GateErrorCode);
         Assert.Empty(sender.Sent);                              // 闸短路——未派单
@@ -51,7 +51,7 @@ public class LoggedCallTests
     public void SendCode_Gate_Short_Circuits()
     {
         var sender = new FakeSender();
-        var r = LoggedCall.Run("acad_send_code", new Dictionary<string, object>(), Cfg, sender, owner: null);
+        var r = LoggedCall.Run("gcad_send_code", new Dictionary<string, object>(), Cfg, sender, owner: null);
         Assert.Equal("POLICY_SENDCODE_DISABLED", r.GateErrorCode);
         Assert.Empty(sender.Sent);
     }
@@ -60,7 +60,7 @@ public class LoggedCallTests
     public void Target_Changed_Folds_To_McpError()
     {
         var sender = new FakeSender { ThrowOnCommand = "create_line" };
-        var r = LoggedCall.Run("acad_create_line", new Dictionary<string, object>(), WriteCfg(), sender, owner: null,
+        var r = LoggedCall.Run("gcad_create_line", new Dictionary<string, object>(), WriteCfg(), sender, owner: null,
             msg => new McpError { Code = "TARGET_CHANGED", Message = msg, Recovery = "重新绑定后重试" });
         Assert.NotNull(r.FoldedError);
         Assert.Equal("TARGET_CHANGED", r.FoldedError!.Code);

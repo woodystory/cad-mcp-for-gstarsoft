@@ -1,4 +1,4 @@
-using CadMcp.Server.Config;
+﻿using CadMcp.Server.Config;
 using CadMcp.Server.Discovery;
 using CadMcp.Server.Client;
 using CadMcp.Server.Orchestration;
@@ -11,7 +11,7 @@ namespace CadMcp.Server.Host;
 /// <summary>M5-#25 — MCP 工具面工厂（ToolDirectory 43 条目 → AIFunction 动态注册——§7.1.4③ V2 清偿）</summary>
 public static class McpToolFactory
 {
-    /// <summary>构建全部工具的 AIFunction 列表（43 条目——acad_health 真实现由 LoggedCall 链覆盖）</summary>
+    /// <summary>构建全部工具的 AIFunction 列表（43 条目——gcad_health 真实现由 LoggedCall 链覆盖）</summary>
     public static IEnumerable<ModelContextProtocol.Server.McpServerTool> BuildAll(DwgMcpConfig cfg)
     {
         var entries = ToolDirectory.Build();

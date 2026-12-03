@@ -1,4 +1,4 @@
-using CadMcp.Server.Config;
+﻿using CadMcp.Server.Config;
 using CadMcp.Server.Policies;
 using Xunit;
 
@@ -13,27 +13,27 @@ public class CallGatesTests
     [Fact]
     public void Write_Tool_In_ReadOnly_Mode_Rejected()
     {
-        Assert.Equal(GateVerdict.PolicyReadOnly, CallGates.Check("acad_create_line", ReadOnlyCfg));
+        Assert.Equal(GateVerdict.PolicyReadOnly, CallGates.Check("gcad_create_line", ReadOnlyCfg));
     }
 
     [Fact]
     public void Read_Tool_In_ReadOnly_Mode_Passes()
     {
-        Assert.Equal(GateVerdict.Pass, CallGates.Check("acad_health", ReadOnlyCfg));
-        Assert.Equal(GateVerdict.Pass, CallGates.Check("acad_query_entities", ReadOnlyCfg));
+        Assert.Equal(GateVerdict.Pass, CallGates.Check("gcad_health", ReadOnlyCfg));
+        Assert.Equal(GateVerdict.Pass, CallGates.Check("gcad_query_entities", ReadOnlyCfg));
     }
 
     [Fact]
     public void Write_Tool_In_Write_Mode_Passes()
     {
-        Assert.Equal(GateVerdict.Pass, CallGates.Check("acad_create_line", WriteCfg));
+        Assert.Equal(GateVerdict.Pass, CallGates.Check("gcad_create_line", WriteCfg));
     }
 
     [Fact]
     public void Send_Code_Always_Rejected_Even_Write_Mode()
     {
-        Assert.Equal(GateVerdict.PolicySendCodeDisabled, CallGates.Check("acad_send_code", WriteCfg));
-        Assert.Equal(GateVerdict.PolicySendCodeDisabled, CallGates.Check("acad_send_code", ReadOnlyCfg));
+        Assert.Equal(GateVerdict.PolicySendCodeDisabled, CallGates.Check("gcad_send_code", WriteCfg));
+        Assert.Equal(GateVerdict.PolicySendCodeDisabled, CallGates.Check("gcad_send_code", ReadOnlyCfg));
     }
 
     [Fact]

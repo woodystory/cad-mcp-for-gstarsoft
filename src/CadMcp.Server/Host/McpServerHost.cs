@@ -1,4 +1,4 @@
-using CadMcp.Server.Config;
+﻿using CadMcp.Server.Config;
 using CadMcp.Server.Tools;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -58,7 +58,7 @@ public static class AcadTools
 {
     /// <summary>SDK 挂载演示工具（真实派单 M2.2 LoggedCall 接入——此处占位返回元数据）</summary>
     [Description("连通+身份戳+图指纹返回")]
-    [McpServerTool(Name = "acad_health")]
+    [McpServerTool(Name = "gcad_health")]
     public static object Health()
         => new { ok = true, note = "M2.0-D2 SDK 挂载验证——真实现 M2.2/M2.3" };
 }

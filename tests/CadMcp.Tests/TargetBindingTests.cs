@@ -1,4 +1,4 @@
-using CadMcp.Server.Client;
+﻿using CadMcp.Server.Client;
 using Xunit;
 
 namespace CadMcp.Tests;
@@ -89,7 +89,7 @@ public class TargetBindingTests
         Assert.Equal("DOCUMENT_CHANGED", r.ErrorCode);
         Assert.Equal("Drawing1", r.Expected);                              // 并列展示
         Assert.Equal("Drawing9", r.Observed);
-        Assert.Contains("acad_get_doc_info", r.Recovery!);                       // 恢复命令串
+        Assert.Contains("gcad_get_doc_info", r.Recovery!);                       // 恢复命令串
     }
 
     // ===== ⑮ Recovery 文案 =====
@@ -98,8 +98,8 @@ public class TargetBindingTests
     {
         var b = Fresh();
         var text = b.RecoveryText();
-        Assert.Contains("acad_health", text);
-        Assert.Contains("acad_query_entities", text);                      // list→switch→verify 语义
+        Assert.Contains("gcad_health", text);
+        Assert.Contains("gcad_query_entities", text);                      // list→switch→verify 语义
         Assert.Contains("pid:", text);                                     // 多实例指引
     }
 }

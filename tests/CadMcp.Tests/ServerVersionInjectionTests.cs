@@ -1,10 +1,10 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Xunit;
 
 namespace CadMcp.Tests;
 
 /// <summary>⑳ Server 版本串注入验收（§7.1.5⑳）：server.json 发布面浩辰四版本 + 三壳 health 握手版本断言（壳-2 双版本）。
-/// 三壳 health 握手真机位：G1 阶段 3 已实机（gcad26 acad_version=2026 + host=gstarsoft 回执在案 seq9 记录）。</summary>
+/// 三壳 health 握手真机位：G1 阶段 3 已实机（gcad26 gcad_version=2026 + host=gstarsoft 回执在案 seq9 记录）。</summary>
 public class ServerVersionInjectionTests
 {
     private static string RepoRoot()

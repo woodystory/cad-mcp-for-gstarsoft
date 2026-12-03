@@ -1,4 +1,4 @@
-using CadMcp.Server.Mapping;
+﻿using CadMcp.Server.Mapping;
 using CadMcp.Shared.Contract;
 using Xunit;
 
@@ -23,8 +23,8 @@ public class ToolCommandMapTests
     [Fact]
     public void Prefix_Stripped()
     {
-        Assert.Equal("health", ToolCommandMap.ToBridgeCommand("acad_health"));
-        Assert.Equal("acad_health", ToolCommandMap.ToToolName("health"));
+        Assert.Equal("health", ToolCommandMap.ToBridgeCommand("gcad_health"));
+        Assert.Equal("gcad_health", ToolCommandMap.ToToolName("health"));
     }
 
     [Fact]

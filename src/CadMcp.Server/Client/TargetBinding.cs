@@ -1,4 +1,4 @@
-using CadMcp.Shared.Discovery;
+﻿using CadMcp.Shared.Discovery;
 
 namespace CadMcp.Server.Client;
 
@@ -66,11 +66,11 @@ public sealed class TargetBinding
             ErrorCode = "DOCUMENT_CHANGED",
             Expected = BoundDocumentId,
             Observed = stampDocumentId,
-            Recovery = recoveryFactory?.Invoke() ?? $"acad_list_layouts → acad_get_doc_info → 重绑后 verify",
+            Recovery = recoveryFactory?.Invoke() ?? $"gcad_list_layouts → gcad_get_doc_info → 重绑后 verify",
         };
     }
 
     /// <summary>⑮ Recovery 文案生成器：list→switch→verify 结构化命令串</summary>
     public string RecoveryText()
-        => "恢复步骤: 1) acad_health 查看当前实例与文档 → 2) acad_query_entities 确认目标图 → 3) 重新绑定（重发原命令）→ 若多实例: 指定 pid:<N> 或 year:<YYYY>";
+        => "恢复步骤: 1) gcad_health 查看当前实例与文档 → 2) gcad_query_entities 确认目标图 → 3) 重新绑定（重发原命令）→ 若多实例: 指定 pid:<N> 或 year:<YYYY>";
 }

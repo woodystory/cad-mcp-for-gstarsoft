@@ -1,4 +1,4 @@
-using CadMcp.Server.Tools;
+﻿using CadMcp.Server.Tools;
 using Xunit;
 
 namespace CadMcp.Tests;
@@ -31,6 +31,6 @@ public class ToolDirectoryTests
     [Fact]
     public void All_Tools_Have_Acad_Prefix()
     {
-        Assert.All(ToolDirectory.Build(), t => Assert.StartsWith("acad_", t.Name));
+        Assert.All(ToolDirectory.Build(), t => Assert.StartsWith("gcad_", t.Name));
     }
 }

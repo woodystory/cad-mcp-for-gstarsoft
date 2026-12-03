@@ -1,4 +1,4 @@
-using CadMcp.Bridge.Execution;
+﻿using CadMcp.Bridge.Execution;
 using CadMcp.Shared.Envelope;
 using CadMcp.Shared.Errors;
 
@@ -85,7 +85,7 @@ public sealed class CommandDispatcher
         if (!Revalidate(req))
             // 语义修正（M2.3 自查③）：缺 target=绑定未确认（TARGET_UNCONFIRMED——指引"先验证再写"）；
             // TARGET_CHANGED 保留给"有 target 但已变化"（generation/PID 复用——DocumentInvoker 锁内复验路径）
-            return new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "TARGET_UNCONFIRMED", Message = "写命令缺少目标绑定信息", Recovery = "先 acad_health 验证实例与活动图，再重发写命令" } };
+            return new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "TARGET_UNCONFIRMED", Message = "写命令缺少目标绑定信息", Recovery = "先 gcad_health 验证实例与活动图，再重发写命令" } };
 
         // ⑥ 分流执行（命令表命中 → Handler.Execute——M1.5-3 端到端：经 Executor 入队+Invoker 事务）
         var handler = _commands[req.Cmd];

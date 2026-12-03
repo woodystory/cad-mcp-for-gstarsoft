@@ -1,4 +1,4 @@
-using CadMcp.Shared.Contract;
+﻿using CadMcp.Shared.Contract;
 using CadMcp.Shared.Envelope;
 
 namespace CadMcp.Server.Tools;
@@ -6,7 +6,7 @@ namespace CadMcp.Server.Tools;
 /// <summary>SDP §7.1.4③ — 56 工具目录条目（v1.1 增量 create_3dface）（M2.0-D4：注册表驱动——D2 接 SDK 时映射为 McpServerTool）</summary>
 public sealed class ToolDirectoryEntry
 {
-    public required string Name { get; init; }           // acad_xxx（宿主可见名）
+    public required string Name { get; init; }           // gcad_xxx（宿主可见名）
     public required string BridgeCommand { get; init; }  // xxx（薄桥命令）
     public required string Family { get; init; }         // C | B
     public required string Description { get; init; }

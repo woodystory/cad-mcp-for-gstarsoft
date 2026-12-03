@@ -1,4 +1,4 @@
-using CadMcp.Bridge.Commands;
+﻿using CadMcp.Bridge.Commands;
 using CadMcp.Bridge.Dispatch;
 using CadMcp.Bridge.Execution;
 using CadMcp.Shared.Envelope;
@@ -24,8 +24,8 @@ public class C20PipelineTests
     {
         public object Execute(string cmd, Dictionary<string, object> p) => cmd switch
         {
-            "health" => new Dictionary<string, object> { ["ok"] = true, ["pid"] = 1234, ["acad_version"] = "2026" },
-            "get_doc_info" => new Dictionary<string, object> { ["name"] = "test.dwg", ["acad_version"] = "2026" },
+            "health" => new Dictionary<string, object> { ["ok"] = true, ["pid"] = 1234, ["gcad_version"] = "2026" },
+            "get_doc_info" => new Dictionary<string, object> { ["name"] = "test.dwg", ["gcad_version"] = "2026" },
             "list_layers" => new Dictionary<string, object> { ["layers"] = new List<Dictionary<string, object>> { new() { ["name"] = "0" } }, ["count"] = 1 },
             "list_blocks" => new Dictionary<string, object> { ["blocks"] = new List<string> { "BLK1" }, ["count"] = 1 },
             "list_layouts" => new Dictionary<string, object> { ["layouts"] = new List<string> { "Model" }, ["count"] = 1 },

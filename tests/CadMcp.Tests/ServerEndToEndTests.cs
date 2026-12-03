@@ -1,4 +1,4 @@
-using CadMcp.Bridge.Commands;
+﻿using CadMcp.Bridge.Commands;
 using CadMcp.Bridge.Dispatch;
 using CadMcp.Bridge.Execution;
 using CadMcp.Server.Client;
@@ -77,7 +77,7 @@ public class ServerEndToEndTests : IDisposable
         {
             Executor = executor, Invoker = new DocumentInvoker(() => true),
             TxFactory = new C20FakeTxFactory(),
-            CadOp = (cmd, _) => new Dictionary<string, object> { ["ok"] = true, ["acad_version"] = "2026" },
+            CadOp = (cmd, _) => new Dictionary<string, object> { ["ok"] = true, ["gcad_version"] = "2026" },
         };
         var d = new CommandDispatcher(table, "cad-mcp-gcad26", ctx);
         executor.Initialize();
@@ -94,7 +94,7 @@ public class ServerEndToEndTests : IDisposable
         var receipt = new Dictionary<string, object>
         {
             ["_target"] = new Dictionary<string, object> { ["document_id"] = "test.dwg", ["captured_utc"] = "2026-12-02T16:00:00Z", ["entity_count"] = 0 },
-            ["data"] = new Dictionary<string, object> { ["ok"] = true, ["pid"] = 30616, ["acad_version"] = "2026" },
+            ["data"] = new Dictionary<string, object> { ["ok"] = true, ["pid"] = 30616, ["gcad_version"] = "2026" },
         };
         var json = System.Text.Json.JsonSerializer.Serialize(receipt);
         Assert.Contains("_target", json);

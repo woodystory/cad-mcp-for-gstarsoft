@@ -104,6 +104,14 @@ public sealed class MainThreadExecutor
     /// <summary>M1.7 实测补——同步主线程执行（收单线程调用：Enqueue→Idle 主线程跑→Wait→结果）——acdbmgd 主线程铁律</summary>
     public T ExecuteOnMainThread<T>(Func<T> work, int timeoutMs = 30000)
     {
+        // 19c 修正（2026-12-03 死锁实证）：主线程投递内嵌套主线程投递=自死锁
+        // （外层 job 占主线程 → 消息泵阻塞 → 内层 Tick 永不来 → 8s JOB_TIMEOUT）
+        // 解法 = Send 语义：当前线程已是主线程时直接内联执行（不排队）
+        if (Environment.CurrentManagedThreadId == MainThreadIdOverride && MainThreadIdOverride != 0)
+        {
+            LoopLog.Write("ExecuteOnMainThread: 已在主线程——内联直执行（重入防死锁）");
+            return work();
+        }
         var done = new ManualResetEventSlim(false);
         T result = default!;
         Exception? error = null;
@@ -158,6 +166,9 @@ public sealed class MainThreadExecutor
 
     /// <summary>测试/状态查询：当前排队数</summary>
     private volatile bool _terminated;
+
+    /// <summary>19c 重入检测：主线程 ID（壳 Initialize 主线程注入——0=未注入则不启用重入内联）</summary>
+    public static int MainThreadIdOverride { get; set; }
 
     /// <summary>⑫ Terminate：队列清空 + 拒新入队（幂等——二次调用不抛）。壳退出时由驱动器统一调。</summary>
     public void Terminate()

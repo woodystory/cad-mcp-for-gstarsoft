@@ -30,10 +30,11 @@ public static class ToolDirectory
 
     private static readonly Dictionary<string, string> Descriptions = new()
     {
-        ["health"] = "连通+身份戳+图指纹返回",
+        ["health"] = "连通+身份戳返回——回执含 pid/process_start_utc/active_document/fingerprint，写命令前先调用，用这些字段构造 target={protocol:1,pid,process_start_utc,selection_confirmed:true,document_id}",
         ["get_doc_info"] = "文档元信息字段齐全",
         ["list_layers"] = "层表枚举与实际层数一致",
         ["extract_device_list"] = "A1 测试图设备清单提取（v0.1 主场景）",
+        ["batch_execute"] = "批量执行（真事务+三选项+删除式回退）——ops 为对象数组 [{cmd:'create_line', params:{...}}, ...]，每项含 cmd 与 params 两个键",
         ["create_line"] = "画线上屏+handle 返回",
         ["resume_batch"] = "暂停批量的用户决策恢复",
     };

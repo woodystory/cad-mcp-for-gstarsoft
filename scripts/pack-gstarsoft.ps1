@@ -13,6 +13,9 @@ $staging = Join-Path $OutDir "cad-mcp-for-gstarsoft"
 $shells = @("gcad23", "gcad2425", "gcad26")
 
 if (-not $SkipBuild) {
+    # 浩辰进程守卫：DLL 被锁 publish 必败（MSB3027）——硬停要求关闭（构建动作需独占 bin）
+    $gcad = Get-Process gcad -ErrorAction SilentlyContinue
+    if ($gcad) { throw "GStarCAD 运行中 (pid=$($gcad.Id))——请先关闭浩辰再打包（bin 目录 DLL 被锁）" }
     Write-Host "=== 1. clean+publish（三壳 + server）==="
     foreach ($s in $shells) {
         dotnet publish "shells/$s/$s.csproj" -c Release -o "$staging/shells" | Out-Null

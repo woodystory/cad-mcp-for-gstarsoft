@@ -1,4 +1,4 @@
-using CadMcp.Bridge.Dispatch;
+﻿using CadMcp.Bridge.Dispatch;
 using CadMcp.Bridge.Execution;
 using CadMcp.Shared.Envelope;
 using Xunit;
@@ -55,15 +55,31 @@ public class BatchExecutorTests
     [Fact]
     public void Execute_All_Success_Summary()
     {
+        // §9.1.2 B-07 缺陷修（2026-12-04）：op 内层参数过 SchemaValidator——测试 params 补齐必填字段
         var ops = new List<Dictionary<string, object>>
         {
-            new() { ["cmd"] = "create_line", ["params"] = new Dictionary<string, object>() },
-            new() { ["cmd"] = "create_circle", ["params"] = new Dictionary<string, object>() },
+            new() { ["cmd"] = "create_line", ["params"] = new Dictionary<string, object> { ["p1"] = new Dictionary<string, object> { ["x"] = 0.0, ["y"] = 0.0 }, ["p2"] = new Dictionary<string, object> { ["x"] = 1.0, ["y"] = 1.0 } } },
+            new() { ["cmd"] = "create_circle", ["params"] = new Dictionary<string, object> { ["center"] = new Dictionary<string, object> { ["x"] = 5.0, ["y"] = 5.0 }, ["radius"] = 3.0 } },
         };
         var r = NewExec().Execute(ops, (cmd, p) => new Dictionary<string, object>(), () => new Dictionary<string, object>());
         Assert.True(r.Ok);
         Assert.Equal("completed", ((Dictionary<string, object>)r.Result!)["status"]);
         Assert.Equal(2, ((Dictionary<string, object>)r.Result!)["total"]);
+    }
+
+    [Fact]
+    public void Execute_InvalidOpParam_Triggers_Pause()
+    {
+        // §9.1.2 B-07：op 内层非法参数（缺 text）→ 校验失败 → 硬失败 → 暂停态（三选项触发——B-07 预期场景）
+        var ops = new List<Dictionary<string, object>>
+        {
+            new() { ["cmd"] = "create_text", ["params"] = new Dictionary<string, object> { ["position"] = new Dictionary<string, object> { ["x"] = 0.0, ["y"] = 0.0 } } },   // 缺 text
+        };
+        var r = NewExec().Execute(ops, (cmd, p) => new Dictionary<string, object>(), () => new Dictionary<string, object>());
+        Assert.True(r.Ok);   // paused 回执设计上 Ok=true（帧合法、批量中间暂停——catch L178）
+        var batch = (Dictionary<string, object>)((Dictionary<string, object>)r.Result!)["batch"];
+        Assert.Equal("paused", batch["status"]);
+        Assert.Contains("缺少必填参数 text", ((Dictionary<string, object>)batch["failed"])["error"].ToString());
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-using CadMcp.Bridge.Dispatch;
+﻿using CadMcp.Bridge.Dispatch;
 using CadMcp.Shared.Envelope;
 
 namespace CadMcp.Bridge.Execution;
@@ -111,8 +111,21 @@ public sealed class BatchExecutor
             var op = ops[i];
             var cmd = op["cmd"].ToString()!;
             var p = op.TryGetValue("params", out var pv) && pv is Dictionary<string, object> pd ? pd : new Dictionary<string, object>();
+            // §9.1.2 B-07 缺陷修（2026-12-04）：闸 4 只校验批量帧外层 params——**op 内层参数从未过 SchemaValidator**
+            // （非法字段滑进执行层静默产出畸形实体——B-07 实测 text_value→空文本）。补：逐 op 前置校验，
+            // 失败 op 走正常 catch 链路（三选项触发——语义对齐单发命令）
             try
             {
+                // §9.1.2 B-07 缺陷修（2026-12-04）：闸 4 只校验批量帧外层 params——op 内层参数从未过 SchemaValidator
+                // （非法字段滑进执行层静默产出畸形实体——B-07 实测 text_value→空文本）。补：逐 op 前置校验，
+                // 失败抛异常走 catch 链路（三选项触发——语义对齐单发命令）
+                var opSchema = CadMcp.Shared.Envelope.ParamSchemas.All.TryGetValue(cmd, out var os) ? os : null;
+                if (opSchema is not null)
+                {
+                    var vr = CadMcp.Shared.Envelope.SchemaValidator.Validate(p, opSchema);
+                    if (!vr.IsValid)
+                        throw new InvalidOperationException($"INVALID_PARAMS[{cmd}]: " + string.Join("; ", vr.Reasons));
+                }
                 // 逐项在共享事务内执行 + 改后关键值快照（handle/成败/改后摘要）
                 var r = execOpInTxn(cmd, p);
                 var snap = r.TryGetValue("handle", out var h) ? h?.ToString() ?? "" : "";

@@ -517,6 +517,9 @@ private static object ListTextStyles(Dictionary<string, object> p)
         if (!ExtentsValid(new Point3d(minX, minY, 0), new Point3d(maxX, maxY, 0)))
             throw new InvalidOperationException("图纸无有效内容（空图）——无法 extents 缩放");
         using var view = (ViewTableRecord)doc.Editor.GetCurrentView().Clone();
+        // §9.2 B0b 同根因修（2026-12-04）：target 非 (0,0,0) 时 extents 也偏（大宽幅恰好遮丑）
+        view.Target = Point3d.Origin;
+        view.ViewDirection = Vector3d.ZAxis;
         view.CenterPoint = new Point2d((minX + maxX) / 2, (minY + maxY) / 2);
         var w = Math.Max(maxX - minX, 1.0);
         var hgt = Math.Max(maxY - minY, 1.0);
@@ -531,6 +534,12 @@ private static object ListTextStyles(Dictionary<string, object> p)
         var x1 = GetDouble(p, "p1", "x"); var y1 = GetDouble(p, "p1", "y");
         var x2 = GetDouble(p, "p2", "x"); var y2 = GetDouble(p, "p2", "y");
         using var view = (ViewTableRecord)doc.Editor.GetCurrentView().Clone();
+        // §9.2 B0b 视口错位根因修（2026-12-04 diag 插桩定案）：浩辰图纸 target 非 (0,0,0)
+        // （T3/天正残余设置过）——CenterPoint 只是相对 target 的投影偏移，
+        // 不重置 target 则实际屏幕中心 = target.xy + center.xy → 视口飞到 target 偏移处（右上角空白）。
+        // 修：三条 zoom 统一把 target 归零 + ViewDirection 归一化为俯视 (0,0,1)。
+        view.Target = Point3d.Origin;
+        view.ViewDirection = Vector3d.ZAxis;
         view.CenterPoint = new Point2d((x1 + x2) / 2, (y1 + y2) / 2);
         view.Width = Math.Max(Math.Abs(x2 - x1), 1.0) * 1.1;
         view.Height = Math.Max(Math.Abs(y2 - y1), 1.0) * 1.1;
@@ -547,6 +556,9 @@ private static object ListTextStyles(Dictionary<string, object> p)
         var ent = FindByHandle(tr, db, handle) ?? throw new InvalidOperationException($"句柄 {handle} 未找到");
         var ext = ent.GeometricExtents;
         using var view = (ViewTableRecord)doc.Editor.GetCurrentView().Clone();
+        // §9.2 B0c 同根因修（2026-12-04）：target 归零 + 方向归一
+        view.Target = Point3d.Origin;
+        view.ViewDirection = Vector3d.ZAxis;
         view.CenterPoint = new Point2d((ext.MinPoint.X + ext.MaxPoint.X) / 2, (ext.MinPoint.Y + ext.MaxPoint.Y) / 2);
         view.Width = Math.Max(ext.MaxPoint.X - ext.MinPoint.X, 1.0) * 1.2;
         view.Height = Math.Max(ext.MaxPoint.Y - ext.MinPoint.Y, 1.0) * 1.2;

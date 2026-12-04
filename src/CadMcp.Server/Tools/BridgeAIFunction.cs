@@ -1,4 +1,4 @@
-using CadMcp.Server.Client;
+﻿using CadMcp.Server.Client;
 using CadMcp.Server.Orchestration;
 using Microsoft.Extensions.AI;
 using CadMcp.Server.Config;
@@ -113,7 +113,12 @@ public sealed class BridgeAIFunction : AIFunction
                         dict.TryGetValue("raw", out var rv) && rv is not null)
                     {
                         var rawStr = rv.ToString() ?? "";
+                        // §9.1.2 resume 卡死修（2026-12-04）：HealthRead 返回键=active_document（g1.0 教学版改名），
+                        // 本解析器只认 document_id——键名漂移导致 SessionBinding 永不建立、写命令自动注入断链。
+                        // 兼容双键名（document_id 优先，active_document 兜底）
                         var keyDoc = "document_id";
+                        if (rawStr.IndexOf(keyDoc, StringComparison.OrdinalIgnoreCase) < 0)
+                            keyDoc = "active_document";
                         var keyPid = "pid";
                         var iDoc = rawStr.IndexOf(keyDoc, StringComparison.OrdinalIgnoreCase);
                         var iPid = rawStr.IndexOf(keyPid, StringComparison.OrdinalIgnoreCase);

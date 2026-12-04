@@ -1265,6 +1265,11 @@ private static object ListTextStyles(Dictionary<string, object> p)
         var ent = FindByHandle(tr, GssoftApp.DocumentManager.MdiActiveDocument!.Database, handle) ?? throw new InvalidOperationException($"句柄 {handle} 未找到");
         ent.UpgradeOpen();
         ent.Erase();
+        // §9.2 B0a 缺陷修（2026-12-04）：live 累计范围不随删除回退——删光新建实体后
+        // zoom_extents 仍缩放到已删除内容的旧范围=空白视图（用户实测）。删除即失效 live，
+        // 回落 db.Extmin/Extmax 权威范围。
+        _liveMinX = double.MaxValue; _liveMinY = double.MaxValue;
+        _liveMaxX = double.MinValue; _liveMaxY = double.MinValue;
         return new Dictionary<string, object> { ["handle"] = handle, ["erased"] = true };
     }
         /// <summary>M5 #34 修复：新建图层改独立事务（事务内新建 LayerTableRecord+Add 死锁——#34 实锤；且存在即报错边界不变）</summary>

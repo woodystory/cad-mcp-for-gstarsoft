@@ -77,6 +77,8 @@ public static class GstarsoftBridgeBootstrap
         var needShells = legs.Select(l => LegToShell[l]).Distinct().ToList();
         var missingSources = new List<string>();
 
+        var deferred = new List<string>();
+
         foreach (var shell in needShells)
         {
             var src = FindShellSource(shellRoots, shell);
@@ -91,7 +93,10 @@ public static class GstarsoftBridgeBootstrap
             catch (IOException)
             {
                 // 浩辰运行中锁目标 DLL——Deferred（键写入继续做，下次 server 首启补齐）
-                LastStatus = $"Deferred: {shell}.dll locked by running GStarCAD";
+                // §9.1.2 状态覆盖修（2026-12-04）：Deferred 必须记录并在终态判定中保留——
+                // 原实现 Deferred 被随后无条件赋值的 Installed 覆盖，探针谎报 Installed，
+                // 旧壳留在 deploy 无人知晓（B-07 复演静默创建空文本即此根因）。
+                deferred.Add(shell);
             }
         }
 
@@ -116,6 +121,11 @@ public static class GstarsoftBridgeBootstrap
         if (missingSources.Count > 0 && written.Count == 0)
         {
             LastStatus = $"Skipped: shell sources missing ({string.Join(',', missingSources)}) roots=[{string.Join(';', shellRoots)}]";
+        }
+        else if (deferred.Count > 0)
+        {
+            // Deferred 是部分失败态：键可能写了但 DLL 未更新（旧版在位）——必须压过 Installed
+            LastStatus = $"Deferred: {string.Join(',', deferred)} locked by running GStarCAD (deploy DLL NOT updated, restart GStarCAD then re-spawn server)";
         }
         else
         {

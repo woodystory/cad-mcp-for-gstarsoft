@@ -181,7 +181,12 @@ public static class CadOps
         if (v is System.Text.Json.JsonElement je)
         {
             if (je.ValueKind == System.Text.Json.JsonValueKind.Object)
-                return je.GetProperty(inner).GetDouble();
+            {
+                // §9.2 A14 缺陷修（2026-12-04）：缺内层键报键名+期望结构（原 GetProperty 直接抛 KeyNotFound 零线索）
+                if (!je.TryGetProperty(inner, out var innerVal))
+                    throw new ArgumentException($"参数 {outer}.{inner} 缺失——期望 {{\"{outer}\":{{\"x\":数字,\"y\":数字}}}}，实际收到: {je}");
+                return innerVal.GetDouble();
+            }
             return je.GetDouble();
         }
         if (v is Dictionary<string, object> d && d.TryGetValue(inner, out var inner2))
@@ -911,6 +916,7 @@ private static object ListTextStyles(Dictionary<string, object> p)
         var tr = GssoftApp.DocumentManager.MdiActiveDocument!.Database.TransactionManager.TopTransaction ?? throw new InvalidOperationException("无活动事务");
         // M4-G3 修（schema 对齐）：block_name+target:object 点坐标——原 handle1/handle2 脱节
         var blockName = p.TryGetValue("block_name", out var bn) ? ((System.Text.Json.JsonElement)bn).GetString()! : "";
+        // §9.2 A14 缺陷修（2026-12-04）：target 语义=点坐标 {x,y}（M4-G3 收窄），错传对象时错误必须可自诊断
         var tx = GetDouble(p, "target", "x"); var ty = GetDouble(p, "target", "y");
         var targetPt = new Point3d(tx, ty, 0);
         // M4-G3 定稿：遍历 block_name 的所有 BlockReference——target 点落在哪个块范围内（IntersectWith 点语义收窄为范围判定）

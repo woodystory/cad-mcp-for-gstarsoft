@@ -37,6 +37,11 @@ public static class ToolDirectory
         ["batch_execute"] = "批量执行（真事务+三选项+删除式回退）——ops 为对象数组 [{cmd:'create_line', params:{...}}, ...]，每项含 cmd 与 params 两个键",
         ["create_line"] = "画线上屏+handle 返回",
         ["resume_batch"] = "暂停批量的用户决策恢复",
+        // §9.2 A14 缺陷修（2026-12-04）：target 实为点坐标语义（M4-G3 收窄），描述必须带结构示例防 LLM 猜
+        ["intersect_with"] = "块范围命中判定——block_name 的所有插入引用中 target 点落在哪个范围内；block_name=块名字符串，target=点坐标对象 {\"x\":数字,\"y\":数字}（非句柄、非文档绑定），回执 refs_found=引用总数",
+        ["block_intersect"] = "块范围命中判定（intersect_with 同义）——block_name=块名，target=点坐标 {\"x\":数字,\"y\":数字}",
+        ["measure_distance"] = "两点距离——p1/p2 均为 {\"x\":数字,\"y\":数字}",
+        ["point_in_poly"] = "点在多边形内判定——point={\"x\":数字,\"y\":数字}，polygon=[{\"x\":…,\"y\":…}, …] 至少 3 点",
     };
 
     public static IReadOnlyList<ToolDirectoryEntry> Build()

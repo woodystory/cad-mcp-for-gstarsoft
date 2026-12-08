@@ -13,7 +13,7 @@ Set-Location $root   # publish 相对路径锚定仓库根（子进程 cwd 继�
 # 包名即版本证词：下载页/校验记录/截图里包名直接回答"这是哪个版本"。
 # 改版本号或重打包时同步改这两处（#13 冻结闸门：server.json/manifest/connector-meta 三戳联动同一天改）。
 $PkgVersion = "1.0.0"
-$PkgStamp = "20261208b"
+$PkgStamp = "20261208c"
 $staging = Join-Path $OutDir "cad-mcp-for-gstarsoft"
 $shells = @("gcad23", "gcad2425", "gcad26")
 
@@ -87,15 +87,62 @@ if (Test-Path "$root/server.json") { Copy-Item "$root/server.json" -Destination 
 # 引导性简介（缺这套的后果实测：用户说「检查浩辰CAD连接状态」时模型匹配不到，改去查进程/COM）
 # acad 包顶层 9 文件的等价物——分发层不是装饰：SKILL 决定模型「会不会用」，connector-meta 决定
 # 宿主卡片「显不显示」，manifest 决定升级校验，TRADEMARK/LICENSE 决定能不能合规分发。
-$distFiles = @(
-    "connector-meta.json", "mcp.json", "manifest.json", "TRADEMARK-NOTES.md",
-    "LICENSE", "icon.png", "README.md", "README.zh-CN.md",
-    "MANUAL-INSTALL.md", "MANUAL-INSTALL.zh-CN.md"
-)
-foreach ($f in $distFiles) {
-    if (-not (Test-Path "$root/$f")) { throw "分发层缺件：$f 不存在于仓库根——补文件后再打包" }
-    Copy-Item "$root/$f" -Destination $staging -Force
+# 分发层文件映射（键 = 包内文件名，值 = 仓库内真源路径）。
+# 2026-12-08 二级目录重排后用户文档真源移到 docs/<lang>/，本表随真源更新——重组前脚本仍按仓库根取件，
+# 在"分发层缺件"处硬拒打包（本次重打包实测抓出；acad 侧 pack_release.py 用 docs_need 映射表同一口径）。
+$distFiles = @{
+    "connector-meta.json"     = "connector-meta.json"
+    "mcp.json"                = "mcp.json"
+    "manifest.json"           = "manifest.json"
+    "TRADEMARK-NOTES.md"      = "docs/en/TRADEMARK-NOTES.md"
+    "LICENSE"                 = "LICENSE"
+    "icon.png"                = "icon.png"
+    "README.md"               = "README.md"
+    "README.zh-CN.md"         = "README.zh-CN.md"
+    "MANUAL-INSTALL.md"       = "docs/en/MANUAL-INSTALL.md"
+    "MANUAL-INSTALL.zh-CN.md" = "docs/zh-CN/MANUAL-INSTALL.md"
 }
+foreach ($dst in $distFiles.Keys) {
+    $src = $distFiles[$dst]
+    if (-not (Test-Path "$root/$src")) { throw "分发层缺件：$src 不存在——补文件后再打包" }
+    Copy-Item "$root/$src" -Destination (Join-Path $staging $dst) -Force
+}
+
+# 链接重写：zip 内没有 docs/ 层，仓库版相对链接进包即 404（acad pack_release.py 同规则）
+#   ① docs/<lang>/MANUAL-INSTALL.md → 包内根级文件名（MANUAL-INSTALL[.zh-CN].md）
+#   ② 其余 docs/<lang>/X → GitHub 绝对 URL（ARCHITECTURE/TESTING/TRADEMARK-NOTES 不进包）
+#   ③ ../figures/install/ → figures/install/（MANUAL 从 docs/<lang>/ 扁平到根后，父级引用失效）
+$ghRepo = "https://github.com/woodystory/cad-mcp-for-gstarsoft"
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+foreach ($f in @("README.md", "README.zh-CN.md", "MANUAL-INSTALL.md", "MANUAL-INSTALL.zh-CN.md")) {
+    $p = Join-Path $staging $f
+    $t = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
+    $t = $t.Replace("docs/zh-CN/MANUAL-INSTALL.md", "MANUAL-INSTALL.zh-CN.md")
+    $t = $t.Replace("docs/en/MANUAL-INSTALL.md", "MANUAL-INSTALL.md")
+    $t = $t.Replace("docs/zh-CN/", "$ghRepo/blob/main/docs/zh-CN/")
+    $t = $t.Replace("docs/en/", "$ghRepo/blob/main/docs/en/")
+    $t = $t.Replace("../../releases", "$ghRepo/releases")
+    $t = $t.Replace("../figures/install/", "figures/install/")
+    if ($t -match '\.\./figures/') { throw "链接重写失败：$f 仍含 ../figures/ 引用（包内会 404）" }
+    if ($t -match '\]\(docs/') { throw "链接重写失败：$f 仍含相对 docs/ 链接（包内无 docs 层）" }
+    [System.IO.File]::WriteAllText($p, $t, $utf8NoBom)
+}
+
+# 三戳联动断言（#13 闸门）：manifest / connector-meta / server.json 的版本必须同 PkgVersion；
+# manifest.build 必须等于本次 PkgStamp（原实现只拷不写，旧包 manifest.build 停在 20261206，与包名戳不符）
+$mfPath = Join-Path $staging "manifest.json"
+$mf = [System.IO.File]::ReadAllText($mfPath, [System.Text.Encoding]::UTF8)
+$mf = [regex]::Replace($mf, '"version"\s*:\s*"[^"]+"', ('"version": "{0}"' -f $PkgVersion))
+$mf = [regex]::Replace($mf, '"build"\s*:\s*"[^"]+"', ('"build": "{0}"' -f $PkgStamp))
+[System.IO.File]::WriteAllText($mfPath, $mf, $utf8NoBom)
+foreach ($jf in @("manifest.json", "connector-meta.json", "server.json")) {
+    $jp = Join-Path $staging $jf
+    if (-not (Test-Path $jp)) { continue }
+    $obj = [System.IO.File]::ReadAllText($jp, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+    if ($obj.version -ne $PkgVersion) { throw "版本戳不一致：$jf version=$($obj.version) ≠ $PkgVersion" }
+}
+$mfObj = [System.IO.File]::ReadAllText($mfPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+if ($mfObj.build -ne $PkgStamp) { throw "manifest.build=$($mfObj.build) ≠ PkgStamp=$PkgStamp" }
 # 安装截图随包分发（MANUAL-INSTALL 嵌图引用——离线可读；acad 同口径 figures/install/ 19 张）
 $figSrc = "$root/docs/figures/install"
 $figDst = Join-Path $staging "figures/install"

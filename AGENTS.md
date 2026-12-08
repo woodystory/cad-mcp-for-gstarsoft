@@ -64,7 +64,7 @@ pyautocad 或任何脚本注入路径（后者本身是红线 1）——
 ## 验证命令
 
 ```bash
-dotnet test tests/CadMcp.Tests/CadMcp.Tests.csproj    # 全量 375 测试（本仓无 .sln，须显式指定工程）
+dotnet test tests/CadMcp.Tests/CadMcp.Tests.csproj    # 全量 377 测试（本仓无 .sln，须显式指定工程）
 dotnet publish shells/gcad23   -c Release -o <staging>/shells/gcad23    # 2023 壳（net48，gmdb+gmap）
 dotnet publish shells/gcad2425 -c Release -o <staging>/shells/gcad2425  # 2024/2025 壳（net48，GcDbMgd 三件套）
 dotnet publish shells/gcad26   -c Release -o <staging>/shells/gcad26    # 2026 壳（net8）

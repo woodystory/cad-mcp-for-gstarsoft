@@ -1,6 +1,6 @@
 # Testing (TESTING)
 
-> CAD-MCP for GStarCAD ships with **375 xUnit automated tests** covering the
+> CAD-MCP for GStarCAD ships with **377 xUnit automated tests** covering the
 > full pipeline: envelope contracts, the four dispatch gates, batch
 > orchestration with delete-style rollback, host-discriminator filtering, and
 > end-to-end flows (against a simulated thin bridge).

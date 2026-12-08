@@ -14,7 +14,7 @@ from layouts.
 
 **Status**: v1.0.0 — Read path (C-family, 20 tools) and write path (B-family
 batch editing with per-handle rollback, 36 tools) are both complete and verified:
-375 automated tests, real-machine acceptance on GStarCAD 2023/2024/2025/2026,
+377 automated tests, real-machine acceptance on GStarCAD 2023/2024/2025/2026,
 6000-op batch in 16.71 s with zero failures, 95-device list extraction verified
 on a real production drawing.
 
@@ -93,7 +93,7 @@ Details for contributors below. In short:
 ```bash
 dotnet build shells/gcad26/gcad26.csproj -c Release   # 2026 shell (net8.0-windows)
 dotnet build shells/gcad23/gcad23.csproj -c Release   # 2023 shell (net48)
-dotnet test tests/CadMcp.Tests/CadMcp.Tests.csproj    # 375 tests, no GStarCAD needed
+dotnet test tests/CadMcp.Tests/CadMcp.Tests.csproj    # 377 tests, no GStarCAD needed
 
 # the GStarCAD SDK path is centralized in Directory.Build.props
 # packaging (payload assertions — any missing shell or stray files under shells/ aborts):
@@ -110,7 +110,7 @@ See [docs/en/ARCHITECTURE.md](docs/en/ARCHITECTURE.md) (中文版: [docs/zh-CN/A
 | `shells/gcad-shared/` | Shell-shared layer (App / CadOps / CadOpProxy / TransactionFactory) |
 | `src/CadMcp.Bridge/` | Thin-bridge pipeline (platform adaptation: NsMapper) |
 | `src/CadMcp.Server/` | MCP server (tool catalog / validation gates / transport) |
-| `tests/` | xUnit suite (375 tests) |
+| `tests/` | xUnit suite (377 tests) |
 | `skills/cad-mcp-for-gstarsoft/` | Skill notes (when the LLM should use it, how to call it) |
 | `contract/` | Wire-protocol schema (JSON envelope) |
 | `installer/` | Registry installer + uninstaller (troubleshooting fallback) |

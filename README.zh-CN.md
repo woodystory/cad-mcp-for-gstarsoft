@@ -10,7 +10,7 @@
 > 为国内官方镜像（代码与发布附件同步）。除此之外的同名仓库或安装包，均非本人发布。
 
 **当前状态**：v1.0.0。读取路径（C 族 20 工具）与写入路径（B 族批量编辑+按 handle
-回滚，36 工具）均已完成并验证：375 个自动化测试、浩辰 2023/2024/2025/2026 四版本
+回滚，36 工具）均已完成并验证：377 个自动化测试、浩辰 2023/2024/2025/2026 四版本
 真机验收、6000-op 批量 16.71s 零失败、95 台设备清单真图实证。
 
 ## 架构
@@ -83,7 +83,7 @@
 ```bash
 dotnet build shells/gcad26/gcad26.csproj -c Release   # 2026 壳（net8.0-windows）
 dotnet build shells/gcad23/gcad23.csproj -c Release   # 2023 壳（net48）
-dotnet test tests/CadMcp.Tests/CadMcp.Tests.csproj    # 375 个测试，无需安装浩辰 CAD
+dotnet test tests/CadMcp.Tests/CadMcp.Tests.csproj    # 377 个测试，无需安装浩辰 CAD
 
 # 浩辰 SDK 路径在 Directory.Build.props 集中定义
 # 打包（含缺件/布局断言——三壳缺一、或 shells/ 根下出现散落文件即拒）：
@@ -100,7 +100,7 @@ powershell -ExecutionPolicy Bypass -File scripts\pack-gstarsoft.ps1
 | `shells/gcad-shared/` | 壳共享层（App / CadOps / CadOpProxy / TransactionFactory） |
 | `src/CadMcp.Bridge/` | 薄桥九步管线（平台适配层：NsMapper） |
 | `src/CadMcp.Server/` | MCP server（工具目录 / 校验闸 / 传输） |
-| `tests/` | xUnit 套件（375 测试） |
+| `tests/` | xUnit 套件（377 测试） |
 | `skills/cad-mcp-for-gstarsoft/` | 技能说明（LLM 何时用、怎么调） |
 | `contract/` | 线协议 schema（JSON envelope） |
 | `installer/` | 注册表安装器 + 卸载器（排障兜底） |

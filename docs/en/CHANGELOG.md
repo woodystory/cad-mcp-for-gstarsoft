@@ -30,6 +30,15 @@ First public release.
 - Platform-delta documentation (vs AutoCAD): WinForms.Timer scheduling on the
   main-thread message pump, no COM marshaling, mixed read/write drivers
 
+### Fixed
+
+- The server no longer touches another CAD product's settings on machines where
+  GStarCAD is absent: the shared AutoCAD-family bootstrap used to append the
+  Autodesk `ApplicationPlugins` path to `TRUSTEDPATHS` even though this package
+  ships no AutoCAD plug-in. Trust-path handling now runs only when the package
+  actually carries an acad bundle, matching the existing guards in the install
+  and auto-load steps (regression test added)
+
 ### Platform notes
 
 - Works with GStarCAD 2023 / 2024 / 2025 / 2026 (Windows)

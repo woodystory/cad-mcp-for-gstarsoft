@@ -1,6 +1,6 @@
 # 测试（TESTING）
 
-> CAD-MCP for GStarCAD 内置 **375 条 xUnit 自动化测试**，覆盖全链路：envelope
+> CAD-MCP for GStarCAD 内置 **377 条 xUnit 自动化测试**，覆盖全链路：envelope
 > 契约、四道派发闸、批量编排与删除式回滚、宿主甄别过滤、端到端流程（对模拟薄桥）。
 > 英文版：[docs/en/TESTING.md](../en/TESTING.md)
 

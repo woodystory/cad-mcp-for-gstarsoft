@@ -22,6 +22,11 @@ namespace CadMcp.Server.Bootstrap;
 ///
 /// 约束：AutoCAD 运行时会把内存中的系统变量在退出时回写注册表，覆盖我们的写入——
 /// 因此 acad.exe 在跑时一律 Deferred，由下次 server 启动（用户关掉 CAD 后重连）补齐。
+///
+/// 守卫（2026-12-08 上传内容审计发现）：本文件随 server 全量复制到浩辰版包（单源双产品，见 SHARED-PROVENANCE），
+/// 而 Program.cs 的家族路由是「本机无浩辰 → 落到 acad 分支」。因此本方法必须先判<b>包内是否真的带 AutoCAD bundle</b>——
+/// 否则在「装了 AutoCAD、没装浩辰」的机器上，本包会为一个它从未安装过的组件去改 Autodesk 的 TRUSTEDPATHS。
+/// 同链另两个 acad 方法（EnsureBridgeInstalled / EnsureAutoLoadRegistered）本就各有 bundle/dll 守卫，此前唯独此处漏了。
 /// </summary>
 public static class BridgeTrust
 {
@@ -29,13 +34,14 @@ public static class BridgeTrust
 
     public sealed record TrustResult(string Action, string Detail)
     {
-        public bool IsOk => Action is "Trusted" or "AlreadyTrusted" or "SecureLoadOff";
+        public bool IsOk => Action is "Trusted" or "AlreadyTrusted" or "SecureLoadOff" or "NoBundle";
 
         public string Summary => Action switch
         {
             "Trusted" => "已将 ApplicationPlugins 加入 AutoCAD 受信任位置（含子目录，重启 AutoCAD 生效）",
             "AlreadyTrusted" => "AutoCAD 受信任位置已包含 ApplicationPlugins",
             "SecureLoadOff" => "SECURELOAD=0（安全加载已关闭），未签名 DLL 不会被拦，无需写信任路径",
+            "NoBundle" => "包内无 AutoCAD bundle（本包不面向 AutoCAD），未改动本机 AutoCAD 受信任位置",
             "Deferred" => "AutoCAD 正在运行，已跳过受信任位置写入（CAD 退出会回写注册表覆盖）。请关闭 AutoCAD 后重新触发连接器，即自动补齐；或手动：选项→文件→受信任的位置→添加 " + TrustTargetDir,
             "NoProfile" => "未找到 AutoCAD 用户配置（HKCU\\Software\\Autodesk\\AutoCAD\\R*）。请手动添加受信任位置：" + TrustTargetDir,
             "Failed" => "写入受信任位置失败：" + Detail,
@@ -51,9 +57,26 @@ public static class BridgeTrust
     /// <summary>写入受信任位置的实际条目形式——末尾 <c>\...</c> 表示"以及所有子文件夹"</summary>
     public static string TrustEntry => TrustTargetDir.TrimEnd('\\') + @"\...";
 
-    /// <summary>入口：server 启动时调用（紧随 BridgeBootstrap 之后——先装文件，再解决信任）</summary>
-    public static TrustResult EnsureTrusted()
+    /// <summary>
+    /// 包内是否分发 AutoCAD bundle（server 目录下的 <c>bundle/</c> 子目录）。
+    /// 与 <see cref="BridgeBootstrap.EnsureBridgeInstalled"/> 的跳过条件同源——bundle 是「本包确实为 AutoCAD 装东西」的唯一结构证据。
+    /// </summary>
+    public static bool HasPackagedAcadBundle(string serverDir) =>
+        Directory.Exists(Path.Combine(serverDir, "bundle"));
+
+    /// <summary>
+    /// 入口：server 启动时调用（紧随 BridgeBootstrap 之后——先装文件，再解决信任）。
+    /// <paramref name="serverDir"/> 仅为单测注入用，默认取 <see cref="AppContext.BaseDirectory"/>。
+    /// </summary>
+    public static TrustResult EnsureTrusted(string? serverDir = null)
     {
+        // ① 包内无 AutoCAD bundle → 本次启动不得碰本机 AutoCAD 的任何设置（守卫见类注释）
+        if (!HasPackagedAcadBundle(serverDir ?? AppContext.BaseDirectory))
+        {
+            LastResult = new TrustResult("NoBundle", "server 目录无内嵌 AutoCAD bundle");
+            return LastResult;
+        }
+
         if (IsAcadRunning())
         {
             LastResult = new TrustResult("Deferred", "acad.exe running");

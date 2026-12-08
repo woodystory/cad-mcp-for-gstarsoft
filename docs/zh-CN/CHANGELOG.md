@@ -18,6 +18,10 @@ CAD-MCP for GStarCAD 的所有显著变更。格式遵循
 - 家族隔离与单实例守卫；`extract_device_list` 支持矩形窗选
 - 平台差异文档（对照 AutoCAD）：WinForms.Timer 主线程消息泵调度、无 COM marshal、读写混合驱动
 
+### 修复
+
+- 在未安装浩辰的机器上，server 不再改动另一款 CAD 的设置：共用的 AutoCAD 家族引导链此前会向 Autodesk `ApplicationPlugins` 的 `TRUSTEDPATHS` 追加条目，尽管本包并不分发 AutoCAD 插件。现仅在包内确实带 acad bundle 时才处理受信任路径，与安装、自加载两步的既有守卫对齐（已补回归测试）
+
 ### 平台说明
 
 - 适用浩辰 CAD 2023 / 2024 / 2025 / 2026（Windows）

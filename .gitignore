@@ -1,9 +1,14 @@
 # ═══ 1 · 编译产物（永不入仓——产物由打包脚本生成，防 #51 式"包内产物与源码树脱节"） ═══
 bin/
 obj/
+publish/
 *.user
 *.suo
 .vs/
+
+# ═══ 1b · 打包 staging（dist = pack 脚本 -OutDir 默认输出，每次打包整目录重建——
+#      2026-12-08 用户拍板：dist 不进 git，发布面 = zip + sha256 附件，对位 acad 口径） ═══
+dist/
 
 # ═══ 2 · vendor-ref 整目录（红线纪律：SDK 头文件对照物只本地阅读——§11.2） ═══
 vendor-ref/
@@ -13,6 +18,7 @@ vendor-ref/
 *.rar
 *.7z
 *.zip
+*.sha256
 private/
 *.private.cs
 Secrets.*
@@ -51,6 +57,10 @@ desktop.ini
 
 # ═══ 8 · 文档私有草稿（发布前定稿类——草稿不进仓，定稿才进） ═══
 docs/drafts/
+
+# ═══ 10 · 发布内部材料（acad 口径：closure report/审查记录/口径文案包只本地，
+#      公开仓只收面向用户的 README/MANUAL-INSTALL/ARCHITECTURE/SHARED-PROVENANCE） ═══
+docs/release/
 
 # ═══ 9 · 测试执行产物（TRX/结果文件——执行期生成，不入仓；S1-5 同族教训二次落地） ═══
 TestResults/

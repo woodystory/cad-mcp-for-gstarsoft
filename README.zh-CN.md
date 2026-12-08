@@ -124,3 +124,8 @@ Apache-2.0——见 [LICENSE](LICENSE)。
 ## 反馈
 
 GitHub Issue，或邮件 `woody0123@126.com`。
+
+## 相关文章
+
+- 知乎（发布说明与实测截图）：<https://zhuanlan.zhihu.com/p/2113662887357174523>
+- CSDN（同步发布）：<https://blog.csdn.net/weixin_44122235/article/details/172054948>

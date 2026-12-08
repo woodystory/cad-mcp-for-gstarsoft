@@ -135,3 +135,10 @@ Apache-2.0 — see [LICENSE](LICENSE).
 ## Feedback
 
 GitHub Issues, or email `woody0123@126.com`.
+
+## Related articles
+
+Chinese write-ups with install walkthroughs and real-machine screenshots:
+
+- Zhihu: <https://zhuanlan.zhihu.com/p/2113662887357174523>
+- CSDN: <https://blog.csdn.net/weixin_44122235/article/details/172054948>

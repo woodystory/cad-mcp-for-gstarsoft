@@ -66,6 +66,8 @@
 > 请参照 **[docs/zh-CN/MANUAL-INSTALL.md](docs/zh-CN/MANUAL-INSTALL.md)**——
 > WorkBuddy、豆包工作、千问办公、Trae 四宿主图文指引，每宿主约两分钟。
 
+**环境要求**：**.NET 8 运行时**（`Runtime 8.0+`；已装桌面运行时或 SDK 同样满足）· 解压到**无空格路径**。自查 `dotnet --list-runtimes`。缺运行时 server 起不来，见 [安装指南 §5.1](docs/zh-CN/MANUAL-INSTALL.md#51-唯一权威日志)。
+
 面向贡献者的细节如下。三步概要：
 
 1. 下载 release zip（附 `.sha256` 校验旁文件）解压到无空格路径

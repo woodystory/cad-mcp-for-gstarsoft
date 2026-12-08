@@ -5,6 +5,8 @@
 > 全程无需代码：下载解压 → 宿主里粘一段配置 → 启动浩辰，即可对话操作 CAD。
 > **直接跳到你用的宿主章节**——每章都是完整流程，从解压到开始使用一页读完。
 > 适用浩辰 **2023 / 2024 / 2025 / 2026**（可多版本并存）· v1.0.0 · 英文版：[docs/en/MANUAL-INSTALL.md](../en/MANUAL-INSTALL.md)
+> **环境要求**：**.NET 8 运行时**（server 端依赖；`Runtime 8.0+`，已装桌面运行时或 SDK 同样满足）。自查 `dotnet --list-runtimes`，缺则到 dotnet.microsoft.com 免费下载。
+> 缺它时 server 进程根本起不来，现象是「连接器连不上、浩辰里毫无动静」——排查见 [§5.1](#51-唯一权威日志)。
 
 ## 快速导航
 
@@ -276,6 +278,7 @@ foreach ($p in ($all | Select-String 'pid=(\d+)' | ForEach-Object { $_.Matches[0
 
 | 最后出现的标记 | 含义 | 处置 |
 |---|---|---|
+| **`boot-gcad.log` 不存在、任务管理器里也从未出现 `CadMcp.Server.exe`** | **server 根本没起来——不是桥的问题** | **先查 .NET 8 运行时**：`dotnet --list-runtimes`；无 `Microsoft.NETCore.App 8.x` 就先装再重试（见文首环境要求）。装好后仍无日志，再查宿主里 `command` 路径是否指对 |
 | 该 pid 完全无记录 | 浩辰没加载本 DLL | 查键：`Test-Path (Get-ItemProperty <键>).LOADER`；可 `NETLOAD` 手工试 |
 | `① module loaded` 后断 | 模块加载了但扩展点未被扫描 | 壳与版本不匹配（2023 必须用 `gcad23`） |
 | `② Initialize entered` 后断 | 崩在依赖自检前 | 看 `⓪ u` / `⓪ b` 行 |

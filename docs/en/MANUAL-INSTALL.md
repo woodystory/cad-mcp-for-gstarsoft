@@ -5,6 +5,8 @@
 > Zero code needed: download & unzip → paste one config in the host → start GStarCAD, then drive CAD by conversation.
 > **Jump straight to your host's section** — each is a complete flow from unzip to first use, one page per host.
 > Applies to GStarCAD **2023 / 2024 / 2025 / 2026** (multiple versions may coexist) · v1.0.0 · 中文版：[docs/zh-CN/MANUAL-INSTALL.md](../zh-CN/MANUAL-INSTALL.md)
+> **Requirements**: the **.NET 8 runtime** (the server depends on it; `Runtime 8.0+` — the Desktop Runtime or an SDK also satisfies it). Check with `dotnet --list-runtimes`; free download at dotnet.microsoft.com.
+> Without it the server process never starts, which looks like "the connector won't connect and GStarCAD shows nothing" — see [§5.1](#51-the-one-authoritative-log).
 
 ## Quick navigation
 
@@ -276,6 +278,7 @@ foreach ($p in ($all | Select-String 'pid=(\d+)' | ForEach-Object { $_.Matches[0
 
 | Last marker | Meaning | Fix |
 |---|---|---|
+| **`boot-gcad.log` absent, and `CadMcp.Server.exe` never shows up in Task Manager** | **The server never started — this is not a bridge problem** | **Check the .NET 8 runtime first**: `dotnet --list-runtimes`; if `Microsoft.NETCore.App 8.x` is missing, install it and retry (see Requirements above). If the log is still absent afterwards, verify the host's `command` path |
 | No lines for the pid | GStarCAD never loaded the DLL | Check `Test-Path (Get-ItemProperty <key>).LOADER`; try manual `NETLOAD` |
 | `① module loaded` then nothing | Module loaded, extension point not discovered | Shell/version mismatch (2023 must use `gcad23`) |
 | `② Initialize entered` then nothing | Crashed before the dependency probe | Inspect `⓪ u` / `⓪ b` lines |

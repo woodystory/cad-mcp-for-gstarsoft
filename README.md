@@ -73,6 +73,8 @@ Multiple versions may be installed side by side (independent keys, no overwritin
 > Follow **[docs/en/MANUAL-INSTALL.md](docs/en/MANUAL-INSTALL.md)** — per-host guides with
 > screenshots for WorkBuddy, Doubao Work, Qwen Work, and Trae, ~2 min each.
 
+**Requirements**: the **.NET 8 runtime** (`Runtime 8.0+`; the Desktop Runtime or an SDK also satisfies it) and a **space-free** unzip path. Check with `dotnet --list-runtimes`. Without the runtime the server never starts — see [manual §5.1](docs/en/MANUAL-INSTALL.md#51-the-one-authoritative-log).
+
 Details for contributors below. In short:
 
 1. Download the release zip (checksum sidecar provided) and unzip to a space-free path

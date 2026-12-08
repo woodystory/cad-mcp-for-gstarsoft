@@ -68,19 +68,30 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 ![WorkBuddy locate the connector config page](../figures/install/workbuddy-02-install-找到连接器配置页面.png)
 
-**Step 2**: add a custom MCP connector with three fields:
+**Step 2**: in the panel, paste this JSON, then **Save** → **back to the MCP list** → click **Trust** (the five red steps in the screenshot below):
 
-| Field | Value |
-|---|---|
-| command | `<unzip dir>\server\CadMcp.Server.exe` |
-| args | `--transport stdio` |
-| env | `CADMCP_FAMILY=gstarsoft` (optional since v1.0.0, but harmless) |
+```json
+{
+  "mcpServers": {
+    "cad-mcp-for-gstarsoft": {
+      "command": "E:\\cad-mcp-for-gstarsoft-win-x64\\server\\CadMcp.Server.exe",
+      "args": ["--transport", "stdio"],
+      "env": {
+        "CADMCP_FAMILY": "gstarsoft"
+      }
+    }
+  }
+}
+```
+
+> **Edit one thing before pasting**: replace `E:\\cad-mcp-for-gstarsoft-win-x64` with your own unzip dir (§0). Backslashes must stay doubled inside JSON.
+> `cad-mcp-for-gstarsoft` is only a display name — it becomes the tool prefix (`mcp__cad-mcp-for-gstarsoft__*`).
 
 ![WorkBuddy connector configuration](../figures/install/workbuddy-03-install-连接器配置.png)
 
 > **WorkBuddy note**: it does not read `~/.workbuddy/mcp.json` (transparent proxy) — you must add the connector through its MCP service panel in the UI.
 >
-> Register **one** connector per server. Multiple `mcp__gstar__` / `mcp__gstarlianjieqi__` prefixes mean duplicate registration and duplicated tools — keep one.
+> Register **one** connector per server. Seeing several prefixes in the tool list (`mcp__cad-mcp-for-gstarsoft__`, `mcp__gstar__`, `mcp__gstarlianjieqi__`, …) means duplicate registration and duplicated tools — keep one.
 
 ### 1.2 Connect to GStarCAD
 
@@ -125,7 +136,15 @@ Then draw one line to close the loop (`gcad_create_line`, `p1`/`p2` as `{"x":…
 
 ![Doubao Work connector entry (2)](../figures/install/doubaowork-03-install-打开连接器配置界面2.png)
 
-**Step 2**: fill the connector form with the same three fields as §1.1 — command / args / env:
+**Step 2**: fill the connector form (this host has no JSON box — field by field):
+
+| Field | Value |
+|---|---|
+| Server name | `CAD-MCP for GStarCAD` (any label) |
+| Transport type | `STDIO` |
+| Command | `E:\cad-mcp-for-gstarsoft-win-x64\server\CadMcp.Server.exe` (replace with your unzip dir, §0) |
+| Arguments | leave empty (the server defaults to stdio) |
+| Environment variables | `CADMCP_FAMILY` = `gstarsoft` |
 
 ![Doubao Work connector configuration](../figures/install/doubaowork-04-install-连接器配置.png)
 
@@ -156,7 +175,23 @@ Draw shapes and extract entity info by natural language:
 
 ![Qwen Work connector entry](../figures/install/qwenwork-02-install-打开连接器配置界面.png)
 
-**Step 2**: fill the connector form with the same three fields as §1.1 — command / args / env:
+**Step 2**: **add → paste JSON** (`通过 JSON 导入`), paste this, then **Import**:
+
+```json
+{
+  "mcpServers": {
+    "cad-mcp-for-gstarsoft": {
+      "command": "E:\\cad-mcp-for-gstarsoft-win-x64\\server\\CadMcp.Server.exe",
+      "args": ["--transport", "stdio"],
+      "env": {
+        "CADMCP_FAMILY": "gstarsoft"
+      }
+    }
+  }
+}
+```
+
+> Replace `E:\\cad-mcp-for-gstarsoft-win-x64` with your own unzip dir (§0); keep the doubled backslashes.
 
 ![Qwen Work connector configuration](../figures/install/qwenwork-03-install-连接器配置.png)
 
@@ -189,7 +224,23 @@ Draw shapes and extract properties by natural language:
 
 ![Trae connector entry](../figures/install/Trae-02-install-打开连接器配置界面.png)
 
-**Step 2**: fill the connector form with the same three fields as §1.1 — command / args / env; a JSON form also works: copy the bundled `mcp.json` entry and complete `command` to the absolute path `<unzip dir>\server\CadMcp.Server.exe`:
+**Step 2**: **Add → Manual config** (`手动配置`), paste this JSON, then **Confirm**:
+
+```json
+{
+  "mcpServers": {
+    "cad-mcp-for-gstarsoft": {
+      "command": "E:\\cad-mcp-for-gstarsoft-win-x64\\server\\CadMcp.Server.exe",
+      "args": ["--transport", "stdio"],
+      "env": {
+        "CADMCP_FAMILY": "gstarsoft"
+      }
+    }
+  }
+}
+```
+
+> Replace `E:\\cad-mcp-for-gstarsoft-win-x64` with your own unzip dir (§0); keep the doubled backslashes.
 
 ![Trae connector configuration](../figures/install/Trae-03-install-连接器配置.png)
 

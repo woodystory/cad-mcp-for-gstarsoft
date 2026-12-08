@@ -68,19 +68,30 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 ![WorkBuddy 找到连接器配置页面](../figures/install/workbuddy-02-install-找到连接器配置页面.png)
 
-**第 2 步**：添加自定义 MCP，填三项：
+**第 2 步**：在面板里粘贴下面的 JSON，然后 **保存** → **返回 MCP 列表** → 点 **信任**（下图五个红字步骤）：
 
-| 项 | 值 |
-|---|---|
-| command | `<解压目录>\server\CadMcp.Server.exe` |
-| args | `--transport stdio` |
-| env | `CADMCP_FAMILY=gstarsoft`（v1.0.0 起非必需，写上更省事） |
+```json
+{
+  "mcpServers": {
+    "cad-mcp-for-gstarsoft": {
+      "command": "E:\\cad-mcp-for-gstarsoft-win-x64\\server\\CadMcp.Server.exe",
+      "args": ["--transport", "stdio"],
+      "env": {
+        "CADMCP_FAMILY": "gstarsoft"
+      }
+    }
+  }
+}
+```
+
+> **粘贴前只改一处**：把 `E:\\cad-mcp-for-gstarsoft-win-x64` 换成你自己的解压目录（见 §0）；JSON 里的反斜杠要保持两个。
+> `cad-mcp-for-gstarsoft` 只是显示名——它会成为工具前缀（`mcp__cad-mcp-for-gstarsoft__*`）。
 
 ![WorkBuddy 连接器配置](../figures/install/workbuddy-03-install-连接器配置.png)
 
 > **WorkBuddy 特别注意**：它不读 `~/.workbuddy/mcp.json`（走透明代理），必须在 UI 的「MCP 服务管理」面板里添加才生效。
 >
-> **同一 server 只注册一个连接器**。若工具列表里出现 `mcp__gstar__`、`mcp__gstarlianjieqi__` 等多个前缀，说明注册了多份——保留一份即可，否则工具会重复注入。
+> **同一 server 只注册一个连接器**。若工具列表里出现多个前缀（`mcp__cad-mcp-for-gstarsoft__`、`mcp__gstar__`、`mcp__gstarlianjieqi__` 等），说明注册了多份——保留一份即可，否则工具会重复注入。
 
 ### 1.2 连接浩辰
 
@@ -125,7 +136,15 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 ![豆包工作 打开连接器配置界面（二）](../figures/install/doubaowork-03-install-打开连接器配置界面2.png)
 
-**第 2 步**：连接器表单填三项（同 §1.1）：command = `<解压目录>\server\CadMcp.Server.exe`、args = `--transport stdio`、env = `CADMCP_FAMILY=gstarsoft`：
+**第 2 步**：连接器表单逐项填（该宿主没有 JSON 框）：
+
+| 字段 | 值 |
+|---|---|
+| 服务器名称 | `CAD-MCP for GStarCAD`（随便填） |
+| 传输类型 | `STDIO` |
+| 命令 | `E:\cad-mcp-for-gstarsoft-win-x64\server\CadMcp.Server.exe`（换成你的解压目录，见 §0） |
+| 参数 | 留空（server 默认就是 stdio） |
+| 环境变量 | `CADMCP_FAMILY` = `gstarsoft` |
 
 ![豆包工作 连接器配置](../figures/install/doubaowork-04-install-连接器配置.png)
 
@@ -156,7 +175,23 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 ![千问办公 打开连接器配置界面](../figures/install/qwenwork-02-install-打开连接器配置界面.png)
 
-**第 2 步**：连接器表单填三项（同 §1.1）：command / args / env：
+**第 2 步**：**添加 → 粘贴 JSON**（「通过 JSON 导入」），把下面这段粘进去，点 **导入**：
+
+```json
+{
+  "mcpServers": {
+    "cad-mcp-for-gstarsoft": {
+      "command": "E:\\cad-mcp-for-gstarsoft-win-x64\\server\\CadMcp.Server.exe",
+      "args": ["--transport", "stdio"],
+      "env": {
+        "CADMCP_FAMILY": "gstarsoft"
+      }
+    }
+  }
+}
+```
+
+> 把 `E:\\cad-mcp-for-gstarsoft-win-x64` 换成你的解压目录（见 §0），反斜杠保持两个。
 
 ![千问办公 连接器配置](../figures/install/qwenwork-03-install-连接器配置.png)
 
@@ -189,7 +224,23 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 ![Trae 打开连接器配置界面](../figures/install/Trae-02-install-打开连接器配置界面.png)
 
-**第 2 步**：连接器表单填三项（同 §1.1）：command / args / env；也可用 json 形式——复制包内 `mcp.json` 条目，把 `command` 补全为 `<解压目录>\server\CadMcp.Server.exe` 绝对路径：
+**第 2 步**：**添加 → 手动配置**（「从 MCP Servers 的介绍页面复制配置 JSON…粘贴到输入框中」），粘下面这段，点 **确认**：
+
+```json
+{
+  "mcpServers": {
+    "cad-mcp-for-gstarsoft": {
+      "command": "E:\\cad-mcp-for-gstarsoft-win-x64\\server\\CadMcp.Server.exe",
+      "args": ["--transport", "stdio"],
+      "env": {
+        "CADMCP_FAMILY": "gstarsoft"
+      }
+    }
+  }
+}
+```
+
+> 把 `E:\\cad-mcp-for-gstarsoft-win-x64` 换成你的解压目录（见 §0），反斜杠保持两个。
 
 ![Trae 连接器配置](../figures/install/Trae-03-install-连接器配置.png)
 

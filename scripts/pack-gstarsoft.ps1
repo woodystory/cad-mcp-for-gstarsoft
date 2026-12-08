@@ -13,7 +13,7 @@ Set-Location $root   # publish 相对路径锚定仓库根（子进程 cwd 继�
 # 包名即版本证词：下载页/校验记录/截图里包名直接回答"这是哪个版本"。
 # 改版本号或重打包时同步改这两处（#13 冻结闸门：server.json/manifest/connector-meta 三戳联动同一天改）。
 $PkgVersion = "1.0.0"
-$PkgStamp = "20261208c"
+$PkgStamp = "20261208d"
 $staging = Join-Path $OutDir "cad-mcp-for-gstarsoft"
 $shells = @("gcad23", "gcad2425", "gcad26")
 

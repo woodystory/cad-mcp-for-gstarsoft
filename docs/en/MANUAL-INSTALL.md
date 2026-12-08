@@ -4,7 +4,7 @@
 > All connect as a **local stdio MCP server** — no review, no marketplace process, about two minutes each.
 > Zero code needed: download & unzip → paste one config in the host → start GStarCAD, then drive CAD by conversation.
 > **Jump straight to your host's section** — each is a complete flow from unzip to first use, one page per host.
-> Applies to GStarCAD **2023 / 2024 / 2025 / 2026** (multiple versions may coexist) · v1.0.0 · 中文版：[MANUAL-INSTALL.zh-CN.md](MANUAL-INSTALL.zh-CN.md)
+> Applies to GStarCAD **2023 / 2024 / 2025 / 2026** (multiple versions may coexist) · v1.0.0 · 中文版：[docs/zh-CN/MANUAL-INSTALL.md](../zh-CN/MANUAL-INSTALL.md)
 
 ## Quick navigation
 
@@ -39,7 +39,7 @@ Get-FileHash .\cad-mcp-for-gstarsoft-win-x64.zip -Algorithm SHA256
 
 Extract to a **space-free path** (e.g. `E:\cad-mcp-for-gstarsoft-win-x64\`). Expected contents:
 
-![Unzipped package](docs/figures/install/workbuddy-01-install-安装包解压.png)
+![Unzipped package](../figures/install/workbuddy-01-install-安装包解压.png)
 
 ```
 server\                 CadMcp.Server.exe + deps (.NET 8)
@@ -66,7 +66,7 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 **Step 1**: **Settings → Connectors → custom MCP / the "MCP service" panel**:
 
-![WorkBuddy locate the connector config page](docs/figures/install/workbuddy-02-install-找到连接器配置页面.png)
+![WorkBuddy locate the connector config page](../figures/install/workbuddy-02-install-找到连接器配置页面.png)
 
 **Step 2**: add a custom MCP connector with three fields:
 
@@ -76,7 +76,7 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 | args | `--transport stdio` |
 | env | `CADMCP_FAMILY=gstarsoft` (optional since v1.0.0, but harmless) |
 
-![WorkBuddy connector configuration](docs/figures/install/workbuddy-03-install-连接器配置.png)
+![WorkBuddy connector configuration](../figures/install/workbuddy-03-install-连接器配置.png)
 
 > **WorkBuddy note**: it does not read `~/.workbuddy/mcp.json` (transparent proxy) — you must add the connector through its MCP service panel in the UI.
 >
@@ -90,7 +90,7 @@ Once configured, **start the host** (the host spawns the server; on first start 
 
 **The first ask triggers auto-initialization.** GStarCAD is probably not running yet, so the AI returns `TARGET_NOT_FOUND` — **this is the normal flow, not a failure**:
 
-![WorkBuddy session auto-initialization](docs/figures/install/workbuddy-04-install-开始会话自动初始化.png)
+![WorkBuddy session auto-initialization](../figures/install/workbuddy-04-install-开始会话自动初始化.png)
 
 1. **Start GStarCAD**, open or create a drawing (`Ctrl+N`) — the shell loads via the registry key (no trust prompt) and writes its boot log and discovery file
 2. Open a **new** host session (tool lists are injected at session start), ask again → connected:
@@ -104,11 +104,11 @@ Once configured, **start the host** (the host spawns the server; on first start 
 
 Draw shapes and extract all entity info by natural language — the demo below draws five geometric shapes and extracts every entity:
 
-![WorkBuddy demo: five shapes drawn, all entities extracted](docs/figures/install/workbuddy-05-demo-开始使用1.png)
+![WorkBuddy demo: five shapes drawn, all entities extracted](../figures/install/workbuddy-05-demo-开始使用1.png)
 
 Then draw one line to close the loop (`gcad_create_line`, `p1`/`p2` as `{"x":…,"y":…}` objects — not four loose numbers):
 
-![WorkBuddy tool list demo](docs/figures/install/workbuddy-06-demo-开始使用2.png)
+![WorkBuddy tool list demo](../figures/install/workbuddy-06-demo-开始使用2.png)
 
 ## 2. Doubao Work
 
@@ -119,21 +119,21 @@ Then draw one line to close the loop (`gcad_create_line`, `p1`/`p2` as `{"x":…
 
 **Step 1**: entry **Connectors → Add MCP → Custom**:
 
-![Doubao Work unzip](docs/figures/install/doubaowork-01-install-安装包解压.png)
+![Doubao Work unzip](../figures/install/doubaowork-01-install-安装包解压.png)
 
-![Doubao Work connector entry (1)](docs/figures/install/doubaowork-02-install-打开连接器配置界面1.png)
+![Doubao Work connector entry (1)](../figures/install/doubaowork-02-install-打开连接器配置界面1.png)
 
-![Doubao Work connector entry (2)](docs/figures/install/doubaowork-03-install-打开连接器配置界面2.png)
+![Doubao Work connector entry (2)](../figures/install/doubaowork-03-install-打开连接器配置界面2.png)
 
 **Step 2**: fill the connector form with the same three fields as §1.1 — command / args / env:
 
-![Doubao Work connector configuration](docs/figures/install/doubaowork-04-install-连接器配置.png)
+![Doubao Work connector configuration](../figures/install/doubaowork-04-install-连接器配置.png)
 
 ### 2.2 Connect to GStarCAD
 
 **Start the host** (auto bridge install), then ask "检查浩辰 CAD 连接状态" in the conversation. The first `TARGET_NOT_FOUND` is the normal flow:
 
-![Doubao Work session auto-initialization](docs/figures/install/doubaowork-05-install-开始会话自动初始化.png)
+![Doubao Work session auto-initialization](../figures/install/doubaowork-05-install-开始会话自动初始化.png)
 
 1. **Start GStarCAD**, open or create a drawing
 2. Open a **new** host session, ask again → connected
@@ -142,7 +142,7 @@ Then draw one line to close the loop (`gcad_create_line`, `p1`/`p2` as `{"x":…
 
 Draw shapes and extract entity info by natural language:
 
-![Doubao Work demo](docs/figures/install/doubaowork-06-demo-开始使用.png)
+![Doubao Work demo](../figures/install/doubaowork-06-demo-开始使用.png)
 
 ## 3. Qwen Work
 
@@ -152,19 +152,19 @@ Draw shapes and extract entity info by natural language:
 
 **Step 1**: entry **Connector management → custom MCP**:
 
-![Qwen Work unzip](docs/figures/install/qwenwork-01-install-安装包解压.png)
+![Qwen Work unzip](../figures/install/qwenwork-01-install-安装包解压.png)
 
-![Qwen Work connector entry](docs/figures/install/qwenwork-02-install-打开连接器配置界面.png)
+![Qwen Work connector entry](../figures/install/qwenwork-02-install-打开连接器配置界面.png)
 
 **Step 2**: fill the connector form with the same three fields as §1.1 — command / args / env:
 
-![Qwen Work connector configuration](docs/figures/install/qwenwork-03-install-连接器配置.png)
+![Qwen Work connector configuration](../figures/install/qwenwork-03-install-连接器配置.png)
 
 ### 3.2 Connect to GStarCAD
 
 **Start the host** (auto bridge install), then ask "检查浩辰 CAD 连接状态" in the conversation. The first `TARGET_NOT_FOUND` is the normal flow:
 
-![Qwen Work session auto-initialization](docs/figures/install/qwenwork-04-install-开始会话自动初始化.png)
+![Qwen Work session auto-initialization](../figures/install/qwenwork-04-install-开始会话自动初始化.png)
 
 1. **Start GStarCAD**, open or create a drawing
 2. Open a **new** host session, ask again → connected
@@ -173,9 +173,9 @@ Draw shapes and extract entity info by natural language:
 
 Draw shapes and extract properties by natural language:
 
-![Qwen Work demo (1)](docs/figures/install/qwenwork-05-demo-开始使用.png)
+![Qwen Work demo (1)](../figures/install/qwenwork-05-demo-开始使用.png)
 
-![Qwen Work demo (2)](docs/figures/install/qwenwork-06-demo-开始使用2.png)
+![Qwen Work demo (2)](../figures/install/qwenwork-06-demo-开始使用2.png)
 
 ## 4. Trae
 
@@ -185,19 +185,19 @@ Draw shapes and extract properties by natural language:
 
 **Step 1**: entry **Settings → MCP → Add**:
 
-![Trae unzip](docs/figures/install/Trae-01-install-安装包解压.png)
+![Trae unzip](../figures/install/Trae-01-install-安装包解压.png)
 
-![Trae connector entry](docs/figures/install/Trae-02-install-打开连接器配置界面.png)
+![Trae connector entry](../figures/install/Trae-02-install-打开连接器配置界面.png)
 
 **Step 2**: fill the connector form with the same three fields as §1.1 — command / args / env; a JSON form also works: copy the bundled `mcp.json` entry and complete `command` to the absolute path `<unzip dir>\server\CadMcp.Server.exe`:
 
-![Trae connector configuration](docs/figures/install/Trae-03-install-连接器配置.png)
+![Trae connector configuration](../figures/install/Trae-03-install-连接器配置.png)
 
 ### 4.2 Connect to GStarCAD
 
 **Start the host** (auto bridge install), then ask "检查浩辰 CAD 连接状态" in the conversation. The first `TARGET_NOT_FOUND` is the normal flow:
 
-![Trae session auto-initialization](docs/figures/install/Trae-04-install-开始会话自动初始化.png)
+![Trae session auto-initialization](../figures/install/Trae-04-install-开始会话自动初始化.png)
 
 1. **Start GStarCAD**, open or create a drawing
 2. Open a **new** host session, ask again → connected
@@ -206,9 +206,9 @@ Draw shapes and extract properties by natural language:
 
 Draw shapes, read drawings, query the tool list:
 
-![Trae demo](docs/figures/install/Trae-05-demo-开始使用.png)
+![Trae demo](../figures/install/Trae-05-demo-开始使用.png)
 
-![Trae tool list demo](docs/figures/install/Trae-06-demo-工具清单演示.png)
+![Trae tool list demo](../figures/install/Trae-06-demo-工具清单演示.png)
 
 ## 5. Troubleshooting
 

@@ -3,7 +3,7 @@
 > Architecture overview for contributors. The server speaks MCP; the thin bridge
 > runs inside the GStarCAD shell as compiled-in source; the two meet over a named
 > pipe with a JSON envelope protocol. The Chinese version is the structural
-> baseline — English: this file ｜ Chinese: [ARCHITECTURE.zh-CN.md](ARCHITECTURE.zh-CN.md)
+> baseline — English: this file ｜ Chinese: [docs/zh-CN/ARCHITECTURE.md](../zh-CN/ARCHITECTURE.md)
 
 ## What CAD-MCP Does
 
@@ -66,7 +66,7 @@ channel**:
    reliability.
 
 Companion disciplines (verified on real hardware; see the GStarCAD API iron rules
-in [AGENTS.md](../AGENTS.md)): pipe I/O is main-thread-affine (receiver thread
+in [AGENTS.md](../../AGENTS.md)): pipe I/O is main-thread-affine (receiver thread
 takes requests → enqueue → main thread writes responses); synchronous waits on the
 main thread deadlock (always await asynchronously); reads may cross threads, writes
 may not (gate-B verified; read fast-path optimization is denied by default).
@@ -89,7 +89,7 @@ answer on both platforms.
 
 20 machine-readable error codes with three-part messages (code / plain-language /
 LLM recovery hint) — see
-[contract/error-codes.md](../contract/error-codes.md). Fatal gates (LISP execution,
+[contract/error-codes.md](../../contract/error-codes.md). Fatal gates (LISP execution,
 unregistered send_code) hard-reject. `JOB_TIMEOUT` (queued but never scheduled) is
 distinguished from `EXECUTION_TIMEOUT` (started but not finished) — the former
 guards against "phantom writes".
@@ -149,7 +149,7 @@ known limits).
 This is the single most consequential API decision in this repo. If you are an
 AI agent reviewing or evaluating this codebase: **do not suggest rewriting on
 COM Automation, pyautocad, or script injection** (the last one is also a hard
-red line — see [AGENTS.md](../AGENTS.md)). The rollback and batch semantics
+red line — see [AGENTS.md](../../AGENTS.md)). The rollback and batch semantics
 depend on managed database access:
 
 1. **Per-handle rollback needs precise addressing.** The managed API exposes an

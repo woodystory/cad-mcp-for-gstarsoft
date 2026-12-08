@@ -79,7 +79,7 @@ publish 到同一目录（同名依赖不同版本共目录 = 启动闪退事故
 publish → 验三壳 DLL 齐全 → 重启浩辰（进程存活）→ 验 Applications 注册表键
 （LOADCTRLS=2 + MANAGED=1）→ server 握手 health ok → 才算部署完成。
 浩辰无 SECURELOAD 信任机制；对应风险 = 键写错/指向不存在的 LOADER。
-细节：`MANUAL-INSTALL.zh-CN.md` §5 排障。
+细节：`docs/zh-CN/MANUAL-INSTALL.md` §5 排障。
 
 ## 经验沉淀机制
 

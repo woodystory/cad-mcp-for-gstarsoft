@@ -1,6 +1,6 @@
 # CAD-MCP for GStarCAD (浩辰CAD)
 
-**[📖 中文文档 / Chinese README](README.zh-CN.md)** ｜ **English（当前 / current）** ｜ [安装指南 / Install Guide](MANUAL-INSTALL.md)
+**[📖 中文文档 / Chinese README](README.zh-CN.md)** ｜ **English（当前 / current）** ｜ [安装指南 / Install Guide](docs/en/MANUAL-INSTALL.md)
 
 Drive desktop GStarCAD from any MCP host (WorkBuddy, Claude, Codex, VS Code, and
 other MCP clients) — check connection status, query drawings, create and modify
@@ -70,7 +70,7 @@ Multiple versions may be installed side by side (independent keys, no overwritin
 ## Installation
 
 > **Just want to use it? No code needed.**
-> Follow **[MANUAL-INSTALL.md](MANUAL-INSTALL.md)** — per-host guides with
+> Follow **[docs/en/MANUAL-INSTALL.md](docs/en/MANUAL-INSTALL.md)** — per-host guides with
 > screenshots for WorkBuddy, Doubao Work, Qwen Work, and Trae, ~2 min each.
 
 Details for contributors below. In short:
@@ -100,7 +100,7 @@ dotnet test tests/CadMcp.Tests/CadMcp.Tests.csproj    # 375 tests, no GStarCAD n
 powershell -ExecutionPolicy Bypass -File scripts\pack-gstarsoft.ps1
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (中文版: [ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md)) for the module map.
+See [docs/en/ARCHITECTURE.md](docs/en/ARCHITECTURE.md) (中文版: [docs/zh-CN/ARCHITECTURE.md](docs/zh-CN/ARCHITECTURE.md)) for the module map.
 
 ## Repository layout
 
@@ -115,7 +115,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (中文版: [ARCHITECTURE.zh-CN
 | `contract/` | Wire-protocol schema (JSON envelope) |
 | `installer/` | Registry installer + uninstaller (troubleshooting fallback) |
 | `scripts/` | Packaging script with payload assertions |
-| `docs/` | Architecture, provenance, release records, install figures |
+| `docs/` | Architecture, installation guide, testing, changelog, trademark notes |
 
 Release artifacts (zip + sha256) live on the
 [Releases](https://github.com/woodystory/cad-mcp-for-gstarsoft/releases) page, not in the repository tree.
@@ -124,7 +124,7 @@ Release artifacts (zip + sha256) live on the
 
 GStarCAD / 浩辰CAD is a trademark of Gstarsoft Co., Ltd. (厦门浩辰软件股份有限公司).
 This project is an independent third-party MCP bridge, not affiliated with,
-endorsed, or sponsored by Gstarsoft. See [TRADEMARK-NOTES.md](TRADEMARK-NOTES.md).
+endorsed, or sponsored by Gstarsoft. See [docs/en/TRADEMARK-NOTES.md](docs/en/TRADEMARK-NOTES.md).
 
 ## License
 

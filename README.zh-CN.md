@@ -1,6 +1,6 @@
 # CAD-MCP for GStarCAD (浩辰CAD)
 
-**English README** ｜ **[📖 中文文档](README.zh-CN.md)（当前）** ｜ [安装指南](MANUAL-INSTALL.zh-CN.md)
+**English README** ｜ **[📖 中文文档](README.zh-CN.md)（当前）** ｜ [安装指南](docs/zh-CN/MANUAL-INSTALL.md)
 
 通过标准 MCP 协议，让任何 MCP 宿主（WorkBuddy、豆包、千问办公、Trae 及其他 MCP 客户端）
 直接操作桌面浩辰 CAD——检查连接状态、查询图纸、创建修改实体、批量编辑（按 handle
@@ -63,7 +63,7 @@
 ## 安装
 
 > **只想直接试用？无需了解代码。**
-> 请参照 **[MANUAL-INSTALL.zh-CN.md](MANUAL-INSTALL.zh-CN.md)**——
+> 请参照 **[docs/zh-CN/MANUAL-INSTALL.md](docs/zh-CN/MANUAL-INSTALL.md)**——
 > WorkBuddy、豆包工作、千问办公、Trae 四宿主图文指引，每宿主约两分钟。
 
 面向贡献者的细节如下。三步概要：
@@ -90,7 +90,7 @@ dotnet test tests/CadMcp.Tests/CadMcp.Tests.csproj    # 375 个测试，无需�
 powershell -ExecutionPolicy Bypass -File scripts\pack-gstarsoft.ps1
 ```
 
-模块地图见 [docs/ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md)（English: [ARCHITECTURE.md](docs/ARCHITECTURE.md)）。
+模块地图见 [docs/zh-CN/ARCHITECTURE.md](docs/zh-CN/ARCHITECTURE.md)（English: [docs/en/ARCHITECTURE.md](docs/en/ARCHITECTURE.md)），测试布局见 [docs/zh-CN/TESTING.md](docs/zh-CN/TESTING.md)。
 
 ## 仓库结构
 
@@ -105,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File scripts\pack-gstarsoft.ps1
 | `contract/` | 线协议 schema（JSON envelope） |
 | `installer/` | 注册表安装器 + 卸载器（排障兜底） |
 | `scripts/` | 打包脚本（含载荷断言） |
-| `docs/` | 架构、溯源、发布档案、安装截图 |
+| `docs/` | 架构、安装指引、测试、变更日志、商标声明 |
 
 发布物（zip + sha256）在 [Releases](https://github.com/woodystory/cad-mcp-for-gstarsoft/releases) 页，不在仓库文件树。
 
@@ -113,7 +113,7 @@ powershell -ExecutionPolicy Bypass -File scripts\pack-gstarsoft.ps1
 
 GStarCAD / 浩辰CAD 是厦门浩辰软件股份有限公司（Gstarsoft Co., Ltd.）的商标。
 本项目为独立的第三方 MCP 桥接器，与浩辰软件无隶属或背书关系。
-详见 [TRADEMARK-NOTES.md](TRADEMARK-NOTES.md)。
+详见 [docs/zh-CN/TRADEMARK-NOTES.md](docs/zh-CN/TRADEMARK-NOTES.md)。
 
 ## 许可证
 

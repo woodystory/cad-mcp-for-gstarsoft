@@ -4,7 +4,7 @@
 > 四者均以**本地 stdio MCP server** 方式接入——无审核、无市场流程，每种约两分钟。
 > 全程无需代码：下载解压 → 宿主里粘一段配置 → 启动浩辰，即可对话操作 CAD。
 > **直接跳到你用的宿主章节**——每章都是完整流程，从解压到开始使用一页读完。
-> 适用浩辰 **2023 / 2024 / 2025 / 2026**（可多版本并存）· v1.0.0 · 英文版：[MANUAL-INSTALL.md](MANUAL-INSTALL.md)
+> 适用浩辰 **2023 / 2024 / 2025 / 2026**（可多版本并存）· v1.0.0 · 英文版：[docs/en/MANUAL-INSTALL.md](../en/MANUAL-INSTALL.md)
 
 ## 快速导航
 
@@ -39,7 +39,7 @@ Get-FileHash .\cad-mcp-for-gstarsoft-win-x64.zip -Algorithm SHA256
 
 解压到**无空格路径**（如 `E:\cad-mcp-for-gstarsoft-win-x64\`）。解压后目录内容如下图：
 
-![安装包解压](docs/figures/install/workbuddy-01-install-安装包解压.png)
+![安装包解压](../figures/install/workbuddy-01-install-安装包解压.png)
 
 ```
 server\                 CadMcp.Server.exe + 依赖（.NET 8）
@@ -66,7 +66,7 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 **第 1 步**：**设置 → 连接器 → 自定义 MCP /「MCP 服务管理」面板**：
 
-![WorkBuddy 找到连接器配置页面](docs/figures/install/workbuddy-02-install-找到连接器配置页面.png)
+![WorkBuddy 找到连接器配置页面](../figures/install/workbuddy-02-install-找到连接器配置页面.png)
 
 **第 2 步**：添加自定义 MCP，填三项：
 
@@ -76,7 +76,7 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 | args | `--transport stdio` |
 | env | `CADMCP_FAMILY=gstarsoft`（v1.0.0 起非必需，写上更省事） |
 
-![WorkBuddy 连接器配置](docs/figures/install/workbuddy-03-install-连接器配置.png)
+![WorkBuddy 连接器配置](../figures/install/workbuddy-03-install-连接器配置.png)
 
 > **WorkBuddy 特别注意**：它不读 `~/.workbuddy/mcp.json`（走透明代理），必须在 UI 的「MCP 服务管理」面板里添加才生效。
 >
@@ -90,7 +90,7 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 **首次发送 = 触发自动初始化。** 此时浩辰大概率还没启动，AI 会返回 `TARGET_NOT_FOUND`——**这是正常流程，不是故障**：
 
-![WorkBuddy 首次会话自动初始化](docs/figures/install/workbuddy-04-install-开始会话自动初始化.png)
+![WorkBuddy 首次会话自动初始化](../figures/install/workbuddy-04-install-开始会话自动初始化.png)
 
 1. **启动浩辰**，打开或新建一张图（`Ctrl+N`）——壳被浩辰按注册表键加载（无信任弹窗），写启动日志与发现文件
 2. 宿主里**新建会话**（工具列表在会话建立时注入，刷新旧会话无效），再发一次「检查浩辰 CAD 连接状态」→ 看到连接成功：
@@ -104,11 +104,11 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 用自然语言画图、提取全实体信息——下图演示绘制五几何图形并提取全部实体：
 
-![WorkBuddy 演示：绘制五几何图形并提取全实体信息](docs/figures/install/workbuddy-05-demo-开始使用1.png)
+![WorkBuddy 演示：绘制五几何图形并提取全实体信息](../figures/install/workbuddy-05-demo-开始使用1.png)
 
 再画一条线收尾（`gcad_create_line`，`p1`/`p2` 是 `{"x":…,"y":…}` 点对象，**不是 4 个独立数字**）：
 
-![WorkBuddy 工具清单演示](docs/figures/install/workbuddy-06-demo-开始使用2.png)
+![WorkBuddy 工具清单演示](../figures/install/workbuddy-06-demo-开始使用2.png)
 
 ## 2. 豆包工作
 
@@ -119,21 +119,21 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 **第 1 步**：入口 **连接器 → 添加 MCP → 自定义**：
 
-![豆包工作 解压](docs/figures/install/doubaowork-01-install-安装包解压.png)
+![豆包工作 解压](../figures/install/doubaowork-01-install-安装包解压.png)
 
-![豆包工作 打开连接器配置界面（一）](docs/figures/install/doubaowork-02-install-打开连接器配置界面1.png)
+![豆包工作 打开连接器配置界面（一）](../figures/install/doubaowork-02-install-打开连接器配置界面1.png)
 
-![豆包工作 打开连接器配置界面（二）](docs/figures/install/doubaowork-03-install-打开连接器配置界面2.png)
+![豆包工作 打开连接器配置界面（二）](../figures/install/doubaowork-03-install-打开连接器配置界面2.png)
 
 **第 2 步**：连接器表单填三项（同 §1.1）：command = `<解压目录>\server\CadMcp.Server.exe`、args = `--transport stdio`、env = `CADMCP_FAMILY=gstarsoft`：
 
-![豆包工作 连接器配置](docs/figures/install/doubaowork-04-install-连接器配置.png)
+![豆包工作 连接器配置](../figures/install/doubaowork-04-install-连接器配置.png)
 
 ### 2.2 连接浩辰
 
 **启动宿主**（自动装桥），对话里发送「检查浩辰 CAD 连接状态」。首次 `TARGET_NOT_FOUND` 是正常流程：
 
-![豆包工作 首次会话自动初始化](docs/figures/install/doubaowork-05-install-开始会话自动初始化.png)
+![豆包工作 首次会话自动初始化](../figures/install/doubaowork-05-install-开始会话自动初始化.png)
 
 1. **启动浩辰**，打开或新建一张图
 2. 宿主里**新建会话**，再发一次 → 连接成功
@@ -142,7 +142,7 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 用自然语言画图、提取实体信息：
 
-![豆包工作 演示](docs/figures/install/doubaowork-06-demo-开始使用.png)
+![豆包工作 演示](../figures/install/doubaowork-06-demo-开始使用.png)
 
 ## 3. 千问办公
 
@@ -152,19 +152,19 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 **第 1 步**：入口 **连接器管理 → 自定义 MCP**：
 
-![千问办公 解压](docs/figures/install/qwenwork-01-install-安装包解压.png)
+![千问办公 解压](../figures/install/qwenwork-01-install-安装包解压.png)
 
-![千问办公 打开连接器配置界面](docs/figures/install/qwenwork-02-install-打开连接器配置界面.png)
+![千问办公 打开连接器配置界面](../figures/install/qwenwork-02-install-打开连接器配置界面.png)
 
 **第 2 步**：连接器表单填三项（同 §1.1）：command / args / env：
 
-![千问办公 连接器配置](docs/figures/install/qwenwork-03-install-连接器配置.png)
+![千问办公 连接器配置](../figures/install/qwenwork-03-install-连接器配置.png)
 
 ### 3.2 连接浩辰
 
 **启动宿主**（自动装桥），对话里发送「检查浩辰 CAD 连接状态」。首次 `TARGET_NOT_FOUND` 是正常流程：
 
-![千问办公 首次会话自动初始化](docs/figures/install/qwenwork-04-install-开始会话自动初始化.png)
+![千问办公 首次会话自动初始化](../figures/install/qwenwork-04-install-开始会话自动初始化.png)
 
 1. **启动浩辰**，打开或新建一张图
 2. 宿主里**新建会话**，再发一次 → 连接成功
@@ -173,9 +173,9 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 用自然语言画图、提取属性：
 
-![千问办公 演示（一）](docs/figures/install/qwenwork-05-demo-开始使用.png)
+![千问办公 演示（一）](../figures/install/qwenwork-05-demo-开始使用.png)
 
-![千问办公 演示（二）](docs/figures/install/qwenwork-06-demo-开始使用2.png)
+![千问办公 演示（二）](../figures/install/qwenwork-06-demo-开始使用2.png)
 
 ## 4. Trae
 
@@ -185,19 +185,19 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 **第 1 步**：入口 **设置 → MCP → 添加**：
 
-![Trae 解压](docs/figures/install/Trae-01-install-安装包解压.png)
+![Trae 解压](../figures/install/Trae-01-install-安装包解压.png)
 
-![Trae 打开连接器配置界面](docs/figures/install/Trae-02-install-打开连接器配置界面.png)
+![Trae 打开连接器配置界面](../figures/install/Trae-02-install-打开连接器配置界面.png)
 
 **第 2 步**：连接器表单填三项（同 §1.1）：command / args / env；也可用 json 形式——复制包内 `mcp.json` 条目，把 `command` 补全为 `<解压目录>\server\CadMcp.Server.exe` 绝对路径：
 
-![Trae 连接器配置](docs/figures/install/Trae-03-install-连接器配置.png)
+![Trae 连接器配置](../figures/install/Trae-03-install-连接器配置.png)
 
 ### 4.2 连接浩辰
 
 **启动宿主**（自动装桥），对话里发送「检查浩辰 CAD 连接状态」。首次 `TARGET_NOT_FOUND` 是正常流程：
 
-![Trae 首次会话自动初始化](docs/figures/install/Trae-04-install-开始会话自动初始化.png)
+![Trae 首次会话自动初始化](../figures/install/Trae-04-install-开始会话自动初始化.png)
 
 1. **启动浩辰**，打开或新建一张图
 2. 宿主里**新建会话**，再发一次 → 连接成功
@@ -206,9 +206,9 @@ TRADEMARK-NOTES.md  LICENSE  icon.png  skills\
 
 用自然语言画图、读图、查询工具清单：
 
-![Trae 演示](docs/figures/install/Trae-05-demo-开始使用.png)
+![Trae 演示](../figures/install/Trae-05-demo-开始使用.png)
 
-![Trae 工具清单演示](docs/figures/install/Trae-06-demo-工具清单演示.png)
+![Trae 工具清单演示](../figures/install/Trae-06-demo-工具清单演示.png)
 
 ## 5. 疑难排查
 

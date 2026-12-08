@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/shells/">
+    <Project Path="shells/gcad23/gcad23.csproj" />
+    <Project Path="shells/gcad2425/gcad2425.csproj" />
+    <Project Path="shells/gcad26/gcad26.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/CadMcp.Bridge/CadMcp.Bridge.csproj" />
+    <Project Path="src/CadMcp.Server/CadMcp.Server.csproj" />
+    <Project Path="src/CadMcp.Shared/CadMcp.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CadMcp.Tests/CadMcp.Tests.csproj" />
+  </Folder>
+</Solution>

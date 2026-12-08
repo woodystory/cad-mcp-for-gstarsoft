@@ -1,5 +1,7 @@
 # 商标合规说明（2026-12-06）
 
+> 英文版：[docs/en/TRADEMARK-NOTES.md](../en/TRADEMARK-NOTES.md)
+
 ## 结论
 **不使用浩辰软件（Gstarsoft）任何 Logo/产品图标——`icon.png` 为原创几何图案（MCP 插头 + 绘图网格），无浩辰品牌元素。**
 

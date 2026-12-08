@@ -38,3 +38,4 @@
 | 日期 | 动作 | 源 commit |
 |---|---|---|
 | 2026-12-02 | 首次复制（v1.0.0 基线，147+3 文件） | a7205ce |
+| 2026-12-08 | 登记既有差异：`Shared/Envelope/SchemaValidator.cs` 带 `with_attributes`+`highlight` 两 Optional 参数（g1.0 真机验证期 gcad 侧新增，非 acad 复制内容）——"零修改"表述以此为准修正；待 acad 侧对应字段回灌后归一对齐 | — |

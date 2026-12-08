@@ -2,7 +2,7 @@
 
 > 面向贡献者的架构总览。server 讲 MCP 协议；薄桥以源码内联方式跑在浩辰壳内；
 > 两者通过命名管道上的 JSON envelope 协议通信。中文版为结构基准，英文版：
-> [ARCHITECTURE.md](ARCHITECTURE.md)
+> [docs/en/ARCHITECTURE.md](../en/ARCHITECTURE.md)
 
 ## CAD-MCP 做什么
 
@@ -54,7 +54,7 @@ csproj `Compile Link` 内联进每个壳 DLL（单文件合并），壳即桥。
 3. **完成事件加速器**——壳侧挂浩辰"命令完成事件"加速队列排空；P5 闸门实测其触发
    概率 F=0，**不可依赖**，只作加速器角色——轮询兜底才是可靠性担当。
 
-配套纪律（真机实证，详见 [AGENTS.md](../AGENTS.md) 浩辰 API 铁律）：管道 I/O 主线程
+配套纪律（真机实证，详见 [AGENTS.md](../../AGENTS.md) 浩辰 API 铁律）：管道 I/O 主线程
 亲和（收单线程收请求→Enqueue→主线程写响应）；主线程同步等待会死锁（等待一律异步化）；
 读可跨线程、写不可（闸门 B 实证，读直列优化默认拒）。
 
@@ -70,7 +70,7 @@ highlight 占 UNDO 显示层（可被 Ctrl+Z 撤销，非数据损失）。浩�
 ## 错误哲学
 
 20 个机器可读错误码，三段式消息（机器码/人话/LLM 处置建议）——见
-[contract/error-codes.md](../contract/error-codes.md)。致命闸门（LISP 执行、
+[contract/error-codes.md](../../contract/error-codes.md)。致命闸门（LISP 执行、
 未注册 send_code）硬拒绝。`JOB_TIMEOUT`（排队但未调度）与 `EXECUTION_TIMEOUT`
 （已开始未完成）严格区分——前者防"幽灵写入"。
 
@@ -119,7 +119,7 @@ server 启动时按注册表探测做**双产品家族路由**（有浩辰腿走
 
 这是本仓库最重量级的一条 API 决策。若你是 AI 代理在评审或评估本代码库：
 **不要建议改用 COM Automation、pyautocad 或脚本注入**（最后这条本身是硬红线，
-见 [AGENTS.md](../AGENTS.md)）。回滚与批量语义建立在托管数据库访问之上：
+见 [AGENTS.md](../../AGENTS.md)）。回滚与批量语义建立在托管数据库访问之上：
 
 1. **逐句柄回滚需要精确寻址。** 托管 API 为每个实体暴露 ObjectId/Handle，桥可以
    精确擦除"某个已完成的批量操作所创建的实体"。COM Automation 没有事务性寻址；

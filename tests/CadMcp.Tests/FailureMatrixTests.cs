@@ -18,7 +18,7 @@ public class FailureMatrixTests
     [InlineData("DOCUMENT_UNCONFIRMED", "gcad_get_doc_info")]
     [InlineData("DOCUMENT_CHANGED", "重绑后重试")]
     [InlineData("AMBIGUOUS_TARGET", "pid:")]
-    [InlineData("TARGET_NOT_FOUND", "请重启 AutoCAD 初始化建立连接")]
+    [InlineData("TARGET_NOT_FOUND", "初始化建立连接")]
     [InlineData("SERVER_BUSY", "稍后重试安全")]
     [InlineData("EXECUTION_ERROR", "UNDO 零痕迹")]
     public void Matrix_Row_Recovery_Semantics(string code, string expectedKeyword)

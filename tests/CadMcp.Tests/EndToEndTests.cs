@@ -44,7 +44,7 @@ public class EndToEndTests
             .ToDictionary(c => c.Name, c => c);
         var executor = new MainThreadExecutor(idle);
         var factory = new FakeTxFactory();
-        var invoker = new DocumentInvoker(() => true);
+        var invoker = new DocumentInvoker(_ => true);
         var ctx = new CadOpContext { Executor = executor, Invoker = invoker, TxFactory = factory, CadOp = (cmd, p) => cad.DrawLine(cmd, p) };
         var d = new CommandDispatcher(table, "tok-correct", ctx);
         executor.Initialize();
@@ -94,7 +94,7 @@ public class EndToEndTests
         var cad = new FakeCad();
         var executor = new MainThreadExecutor(idle);
         var factory = new FakeTxFactory();
-        var invoker = new DocumentInvoker(() => true);
+        var invoker = new DocumentInvoker(_ => true);
         executor.Initialize();
 
         var executed = false;
@@ -126,7 +126,7 @@ public class EndToEndTests
         var idle = new FakeIdle();
         var factory = new FakeTxFactory();
         var executor = new MainThreadExecutor(idle);
-        var invoker = new DocumentInvoker(() => true);
+        var invoker = new DocumentInvoker(_ => true);
         executor.Initialize();
         executor.Enqueue(() =>
         {

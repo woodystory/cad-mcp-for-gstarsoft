@@ -65,7 +65,7 @@ public class BFamilyPipelineTests
             .Select(t => (IAcadCommand)Activator.CreateInstance(t)!)
             .ToDictionary(c => c.Name, c => c);
         var executor = new MainThreadExecutor(idle);
-        var invoker = new DocumentInvoker(() => true);
+        var invoker = new DocumentInvoker(_ => true);
         var ctx = new CadOpContext { Executor = executor, Invoker = invoker, TxFactory = new BFakeTxFactory(), CadOp = (cmd, p) => cad.Execute(cmd, p) };
         var d = new CommandDispatcher(table, "tok-b21", ctx);
         executor.Initialize();

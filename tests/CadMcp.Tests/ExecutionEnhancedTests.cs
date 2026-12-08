@@ -111,7 +111,7 @@ public class ExecutionEnhancedTests
     public void Tx_Call_Order_Rollback_Terminal_No_Commit_After()
     {
         var factory = new FakeTxFactory();
-        var inv = new DocumentInvoker(() => true);
+        var inv = new DocumentInvoker(_ => true);
         Assert.Throws<InvalidOperationException>(() =>
             inv.Invoke<string>(tx => throw new InvalidOperationException("boom"), factory));
         var tx = factory.Created[0];
@@ -123,7 +123,7 @@ public class ExecutionEnhancedTests
     public void Tx_Call_Order_Commit_Terminal_No_Rollback_After()
     {
         var factory = new FakeTxFactory();
-        var inv = new DocumentInvoker(() => true);
+        var inv = new DocumentInvoker(_ => true);
         inv.Invoke<string>(tx => "ok", factory);
         var tx = factory.Created[0];
         Assert.Equal(new[] { "Run", "Commit" }, tx.Calls);  // Run→Commit 严格序
@@ -134,7 +134,7 @@ public class ExecutionEnhancedTests
     [Fact]
     public async Task Read_Waits_While_Write_Holds_Lock()
     {
-        var inv = new DocumentInvoker(() => true);
+        var inv = new DocumentInvoker(_ => true);
         var events = new List<string>();
         var writeDone = new ManualResetEventSlim();
         var readStarted = new ManualResetEventSlim();

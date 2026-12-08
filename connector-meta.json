@@ -1,0 +1,27 @@
+{
+  "name": "CAD-MCP for GStarCAD",
+  "name_zh": "CAD-MCP for 浩辰CAD",
+  "name_en": "CAD-MCP for GStarCAD",
+  "description": "Check GStarCAD connection status and drive GStarCAD 2023/2024/2025/2026 with natural language: query drawing entities, draw and modify geometry, batch-edit with rollback, and extract device lists.",
+  "description_zh": "检查浩辰 CAD 连接状态，并用自然语言驱动浩辰CAD（2023/2024/2025/2026）：查询图纸实体、绘制与修改图形、批量编辑并支持回滚、一键提取设备清单。",
+  "description_en": "Check GStarCAD connection status and drive GStarCAD with natural language: query, draw, batch-edit with rollback, and extract device lists.",
+  "source": "cad-mcp-for-gstarsoft",
+  "type": "mcp",
+  "version": "1.0.0",
+  "examples_zh": [
+    "检查浩辰 CAD 连接状态",
+    "查看当前图纸里有多少个实体",
+    "在 (100,100) 画一条到 (200,200) 的直线",
+    "把这张图里所有圆都改成红色",
+    "批量删除图层 E-TEST 上的所有实体，删错要能回滚",
+    "提取这张电气图里的设备清单"
+  ],
+  "examples_en": [
+    "Check GStarCAD connection status",
+    "How many entities are in the current drawing?",
+    "Draw a line from (100,100) to (200,200)",
+    "Change all circles in this drawing to red",
+    "Batch-delete all entities on layer E-TEST with rollback support",
+    "Extract the device list from this electrical drawing"
+  ]
+}

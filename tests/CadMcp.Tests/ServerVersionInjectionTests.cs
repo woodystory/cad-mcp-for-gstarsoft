@@ -29,7 +29,8 @@ public class ServerVersionInjectionTests
     {
         var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "server.json")));
         Assert.Contains("gstarsoft", json.RootElement.GetProperty("name").GetString());
-        Assert.Contains("GstarCAD", json.RootElement.GetProperty("title").GetString());
+        // B-17 修（2026-12-06）：title 品牌大小写改 GStarCAD（本测试未同步曾挂一天——2026-12-08 补）
+        Assert.Contains("GStarCAD", json.RootElement.GetProperty("title").GetString());
     }
 
     /// <summary>壳版本集映射锁（与 shells/gcad-shared/App.cs SupportedVersions switch 一致——漂移哨兵）</summary>

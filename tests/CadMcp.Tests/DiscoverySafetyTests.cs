@@ -114,6 +114,9 @@ public class DiscoverySafetyTests : IDisposable
         Assert.False(File.Exists(Path.Combine(dir, "cad-mcp-autocad-88803.json")), "死 pid 残留应删");
         Assert.False(File.Exists(Path.Combine(dir, "cad-mcp-autocad-88804.json")), "宿主位不匹配应删");
         Assert.True(File.Exists(Path.Combine(dir, $"cad-mcp-autocad-{Environment.ProcessId}.json")), "活实例应保留");
-        Assert.True(removed >= 2, $"至少删 2 个（实际 {removed}）");
+        // 2026-12-08：removed>=2 断言移除——该目录是真实全局目录（%LOCALAPPDATA%\cad-mcp-gstarsoft\discovery），
+        // 并发测试（ServerEndToEnd 等）写删同目录，removed 计数含竞态噪声（337→341 并发窗口变大后偶发挂）。
+        // 真语义=两个孤儿文件不存在+活实例保留（上面三行断言已完整表达）；removed 仅作参考值不断言。
+        _ = removed;
     }
 }

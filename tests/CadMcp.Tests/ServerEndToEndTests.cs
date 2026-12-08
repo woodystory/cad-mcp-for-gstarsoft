@@ -11,7 +11,10 @@ namespace CadMcp.Tests;
 
 /// <summary>⑲ Server 端到端收口（§7.1.5⑲）——本地化等价验收：
 /// 甄别（TargetResolver 宿主位过滤）→ 绑定（PluginClient token 取自发现文件）→ 执行（Dispatcher）→ _target 回执 四帧全链。
-/// server exe 零修改复用（不装不启动）——链路语义在此等价复验；【用户】真机返回断言由 G1 已实证的 health 全链覆盖（g1-final-lock2 回执在案）。</summary>
+/// server exe 零修改复用（不装不启动）——链路语义在此等价复验；【用户】真机返回断言由 G1 已实证的 health 全链覆盖（g1-final-lock2 回执在案）。
+/// 2026-12-08：入 Discovery-Serial 集合——WriteGcadDiscovery 写 %LOCALAPPDATA%\cad-mcp-gstarsoft\discovery（与 DiscoverySafetyTests
+/// 同一物理目录），裸奔并发曾把 Orphan_Cleanup 的 removed≥2 断言打成 1（Dispose 时序竞态）——补进串行集合（序 8 审查修正同族）。</summary>
+[Collection("Discovery-Serial")]
 public class ServerEndToEndTests : IDisposable
 {
     private readonly string _dir;
@@ -75,7 +78,7 @@ public class ServerEndToEndTests : IDisposable
         var executor = new MainThreadExecutor(idle);
         var ctx = new CadOpContext
         {
-            Executor = executor, Invoker = new DocumentInvoker(() => true),
+            Executor = executor, Invoker = new DocumentInvoker(_ => true),
             TxFactory = new C20FakeTxFactory(),
             CadOp = (cmd, _) => new Dictionary<string, object> { ["ok"] = true, ["gcad_version"] = "2026" },
         };

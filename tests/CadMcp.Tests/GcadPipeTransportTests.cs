@@ -55,4 +55,23 @@ public class GcadPipeTransportTests
         Assert.Equal("b", q.Dequeue(TimeSpan.FromMilliseconds(100)));
         Assert.Equal(0, q.Count);
     }
+
+    [Fact]
+    public void CreateReserved_SecondInstance_PipeConflict_Translated()
+    {
+        // E-03 方案 A（2026-12-04 用户拍板）：同 token 第二实例建管冲突 → PipeAlreadyInUseException（可辨识）
+        // 壳层据此干净退出——不再把脏 IOException 冒到浩辰命令行
+        var pipeName = $"gcad-test-conflict-{Guid.NewGuid():N}";
+        var first = new PipeTransportServer();
+        first.CreateReserved(pipeName);
+        Assert.True(first.Created);
+
+        var second = new PipeTransportServer();
+        var ex = Assert.Throws<PipeAlreadyInUseException>(() => second.CreateReserved(pipeName));
+        Assert.Equal(pipeName, ex.PipeName);
+        Assert.Contains("已在运行", ex.Message);
+        Assert.False(second.Created);   // 建管未成——discovery 不该发布（GcadApp step5 先于 step6 门禁保证）
+
+        first.Close();
+    }
 }

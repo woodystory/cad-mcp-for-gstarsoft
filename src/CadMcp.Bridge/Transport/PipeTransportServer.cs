@@ -21,6 +21,22 @@ public static class LoopLog
     }
 }
 
+/// <summary>
+/// E-03 方案 A（2026-12-04）：同 token 第二实例建管冲突专用异常——壳层据此干净退出（不抛脏异常给浩辰命令行）。
+/// 触发条件：管道名只按版本 token 命名 + maxNumberOfServerInstances:1 → 同版本双实例第二家 CreateReserved 必抛 IOException（UnauthorizedAccessException 亦可能——win32 ERROR_PIPE_BUSY 变体）。
+/// 语义：一个版本 = 一个服务实例；多图需求走同实例多标签（MdiActiveDocument 跟随）。
+/// </summary>
+public sealed class PipeAlreadyInUseException : InvalidOperationException
+{
+    public PipeAlreadyInUseException(string pipeName, Exception inner)
+        : base($"cad-mcp 服务实例已在运行（管道 {pipeName} 被占用）——同版本双实例不支持，多图请用同实例多标签页", inner)
+    {
+        PipeName = pipeName;
+    }
+
+    public string PipeName { get; }
+}
+
 /// <summary>SDP §4.4-B / 薄桥②③ — NamedPipe 同步预留建管 + 收单线程 + NDJSON 帧限流（16MB/32MB/30s）</summary>
 public sealed class PipeTransportServer
 {
@@ -31,18 +47,36 @@ public sealed class PipeTransportServer
     public bool Created { get; private set; }
     public string? PipeName => _pipeName;
 
-    /// <summary>薄桥② 同步预留建管道（server 连接前已存在——防扑空；L51 注释精神：先占坑再挂牌）</summary>
+    /// <summary>薄桥② 同步预留建管道（server 连接前已存在——防扑空；L51 注释精神：先占坑再挂牌）
+    /// E-03 方案 A：管道名冲突（IOException/UnauthorizedAccess = 同 token 实例已在运行）转译为 PipeAlreadyInUseException——壳层可辨识后干净退出。</summary>
     public void CreateReserved(string pipeName)
     {
         _pipeName = pipeName;
-        _serverStream = new System.IO.Pipes.NamedPipeServerStream(
-            pipeName,
-            System.IO.Pipes.PipeDirection.InOut,
-            maxNumberOfServerInstances: 1,          // 单实例串行
-            System.IO.Pipes.PipeTransmissionMode.Byte,
-            System.IO.Pipes.PipeOptions.Asynchronous);
+        try
+        {
+            _serverStream = new System.IO.Pipes.NamedPipeServerStream(
+                pipeName,
+                System.IO.Pipes.PipeDirection.InOut,
+                maxNumberOfServerInstances: 1,          // 单实例串行
+                System.IO.Pipes.PipeTransmissionMode.Byte,
+                System.IO.Pipes.PipeOptions.Asynchronous);
+        }
+        catch (System.IO.IOException ex) when (IsPipeBusy(ex))
+        {
+            throw new PipeAlreadyInUseException(pipeName, ex);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            // win32 ERROR_PIPE_BUSY 在部分路径表现为 UnauthorizedAccessException——同口径转译
+            throw new PipeAlreadyInUseException(pipeName, ex);
+        }
         Created = true;
     }
+
+    /// <summary>IOException 是否为管道占用信号（消息含"在使用中"/"all pipe instances are busy"——中英文双覆盖）</summary>
+    private static bool IsPipeBusy(System.IO.IOException ex)
+        => ex.Message.Contains("在使用中", StringComparison.Ordinal)
+           || ex.Message.Contains("busy", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>收单线程是否已启动（薄桥③）</summary>
     public bool AcceptLoopStarted { get; private set; }

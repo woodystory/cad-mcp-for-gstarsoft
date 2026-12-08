@@ -19,7 +19,8 @@ public sealed class GcadApp
 
     public CommandDispatcher Dispatcher { get; private set; } = new(new Dictionary<string, Commands.IAcadCommand>(), "");
     public MainThreadExecutor Executor { get; private set; } = new(new InlineIdleScheduler());
-    public DocumentInvoker Invoker { get; private set; } = new(() => true);
+    /// <summary>骨架默认恒真守卫（期望文档未携带即放行，preflight 域管）——真值守卫由宿主壳 SetRevalidate 注入（E-02 修复）</summary>
+    public DocumentInvoker Invoker { get; private set; } = new(_ => true);
     public PipeTransportServer Transport { get; private set; } = new();
     public TransportDiscovery Discovery { get; private set; } = new();
 
@@ -42,23 +43,35 @@ public sealed class GcadApp
         };
     }
 
-    public void Initialize(string token, int? fakePid = null, Dispatch.CadOpContext? cadCtx = null, Execution.IIdleScheduler? idleScheduler = null, string? productYear = null)
+    /// <summary>
+    /// 六步启动序。
+    /// <paramref name="trace"/>：逐步骤探针回调（2026-12-06 补——原实现只在全部成功后一次性输出 ④，
+    /// 崩在 step1..step6 任一步时日志停在 ③ 后无声消失，24/25 的崩溃现场因此完全不可诊断）。
+    /// 壳注入 BootDiag.Log；acad/单测不传即零开销。
+    /// </summary>
+    public void Initialize(string token, int? fakePid = null, Dispatch.CadOpContext? cadCtx = null, Execution.IIdleScheduler? idleScheduler = null, string? productYear = null, Action<string>? trace = null)
     {
         Steps.Clear();
+        void T(string s)
+        {
+            Steps.Add(s);
+            try { trace?.Invoke(s); } catch { /* 探针绝不干扰主流程 */ }
+        }
+
         DispatcherToken = token;
-        Steps.Add("step1-config");
+        T("step1-config");
         if (idleScheduler is not null)
             Executor = new MainThreadExecutor(idleScheduler);   // 壳注入真调度器（序 19 起生效）
         Executor.Initialize();
-        Steps.Add("step2-idle");
+        T("step2-idle");
         Invoker.Initialize();
-        Steps.Add("step3-doclock");
+        T("step3-doclock");
         var commandCount = BuildCommandTable();
         Dispatcher = new CommandDispatcher(BuildCommandDictionary(), token, cadCtx);
-        Steps.Add($"step4-commands:{commandCount}");
+        T($"step4-commands:{commandCount}");
         Transport.CreateReserved($"cad-mcp-gstarsoft-{token}");
         Transport.StartAcceptLoop(frame => EnvelopeCodec.SerializeResponse(Dispatcher.Dispatch(frame)));
-        Steps.Add("step5-transport");
+        T("step5-transport");
         if (!Transport.Created) throw new InvalidOperationException("六步序违例：⑥ 发现发布先于 ⑤ 建管道——门牌先挂会致 server 扑空");
         if (!Transport.AcceptLoopStarted) throw new InvalidOperationException("六步序违例：⑥ 发现发布先于 ⑤ 收单启动——门牌挂出但无人接单");
         Discovery.Write(new Shared.Discovery.DiscoveryInfo
@@ -71,7 +84,7 @@ public sealed class GcadApp
             AcadVersion = productYear ?? "2026",   // #48 多版本：壳注入产品年（2023/2024/2025/2026），默认最新——序 6 版本串注入的数据源
             Host = "gstarsoft",                    // 序 4 宿主位（§4.6-A）：发现期甄别字段——gcad server 三态断言数据源
         });
-        Steps.Add("step6-discovery");
+        T("step6-discovery");
         _pid = fakePid ?? System.Diagnostics.Process.GetCurrentProcess().Id;
     }
 

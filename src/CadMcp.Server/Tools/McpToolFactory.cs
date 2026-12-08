@@ -17,6 +17,9 @@ public static class McpToolFactory
         var entries = ToolDirectory.Build();
         // 序 4 宿主位过滤（§7.1.1 契约③）：gcad server 固定期望 gstarsoft——三态甄别（通过/autodesk 拒/缺字段拒）
         var resolver = new TargetResolver(cfg.DiscoveryDir, expectedHost: "gstarsoft");
+        // B-16 修（2026-12-06 真机）：家族口径一处定死，文案与薄桥自检同步用它——
+        // 原实现文案层另看 env，env 缺失时同一进程里"解析用 gstarsoft、文案报 AutoCAD"自相矛盾。
+        FailureMatrix.FamilyHint = resolver.Family ?? "gstarsoft";
 
         // sender 工厂：每次调用惰性解析发现文件 → 唯一目标 → Client（M2.2 语义——Resolve 四步）
         Func<LoggedCall.ISendBoundAsync> senderFactory = () =>

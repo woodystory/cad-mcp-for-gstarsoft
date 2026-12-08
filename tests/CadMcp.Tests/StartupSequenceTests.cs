@@ -42,7 +42,7 @@ public class StartupSequenceTests
         var idle = new InlineIdle();
         var ex = new MainThreadExecutor(idle);
         ex.Initialize();
-        var invoker = new CadMcp.Bridge.Execution.DocumentInvoker(() => true);
+        var invoker = new CadMcp.Bridge.Execution.DocumentInvoker(_ => true);
         Action? reattachHook = null;
         invoker.SetIdleReattach(() => reattachHook?.Invoke());   // App 同款空操作注册
         Assert.True(true);   // 注册不抛 = 形状保持（浩辰无 Reattach 调用点——P5 F=0 空操作语义）

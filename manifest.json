@@ -1,0 +1,22 @@
+{
+  "name": "CAD-MCP for GStarCAD",
+  "version": "1.0.0",
+  "build": "20261206",
+  "packedGstarsoftYears": [
+    "2023",
+    "2024",
+    "2025",
+    "2026"
+  ],
+  "shellAssemblies": {
+    "2023": "deploy/gcad23/gcad23.dll",
+    "2024": "deploy/gcad2425/gcad2425.dll",
+    "2025": "deploy/gcad2425/gcad2425.dll",
+    "2026": "deploy/gcad26/gcad26.dll"
+  },
+  "serverEntry": "server/CadMcp.Server.exe",
+  "runtime": ".NET 8 Desktop Runtime (server); .NET Framework 4.8 for 2023/2024/2025 shells and .NET 8 for the 2026 shell (both shipped with GStarCAD)",
+  "platform": "win-x64",
+  "toolCount": 56,
+  "note": "Package layout: shells/<shell>/ (per-shell dependency isolation, B-14). After first run the bridge is deployed to %LOCALAPPDATA%\\cad-mcp-gstarsoft\\deploy\\<shell>\\. Verify this ZIP against the .sha256 sidecar before installing."
+}

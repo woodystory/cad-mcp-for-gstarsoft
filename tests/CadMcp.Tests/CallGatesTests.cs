@@ -43,4 +43,22 @@ public class CallGatesTests
         Assert.Equal("POLICY_SENDCODE_DISABLED", CallGates.ErrorCode(GateVerdict.PolicySendCodeDisabled));
         Assert.Equal("PASS", CallGates.ErrorCode(GateVerdict.Pass));
     }
+
+    [Fact]
+    public async Task Gate_Precedes_SenderFactory_ReadOnly_Offline_Still_Gate()
+    {
+        // E-05 排障修（2026-12-05）：闸序缺陷——原实现 senderFactory 先跑，CAD 离线抛 TARGET_NOT_FOUND
+        // 提前折返，只读闸被遮蔽。修复后闸判定前置：只读模式+CAD 离线 → 写工具必须 POLICY_READONLY。
+        using var cts = new CancellationTokenSource();
+        var entry = CadMcp.Server.Tools.ToolDirectory.Build()
+            .First(e => e.Name == "gcad_create_line");
+        var cfg = new DwgMcpConfig { ReadOnlyPolicy = true };
+        Func<CadMcp.Server.Orchestration.LoggedCall.ISendBoundAsync> throwingFactory = () =>
+            throw new InvalidOperationException("TARGET_NOT_FOUND: 未发现 CAD 薄桥（无运行实例且无加载记录）");
+        var fn = new CadMcp.Server.Tools.BridgeAIFunction(entry, cfg, throwingFactory);
+        var result = await fn.InvokeAsync(new Microsoft.Extensions.AI.AIFunctionArguments(), cts.Token);
+        var dict = Assert.IsType<Dictionary<string, object>>(result);
+        var err = Assert.IsType<Dictionary<string, object>>(dict["error"]);
+        Assert.Equal("POLICY_READONLY", err["code"]);   // 闸赢过 TARGET_NOT_FOUND——语义收口
+    }
 }

@@ -74,4 +74,49 @@ public class SchemaValidatorTests
         var result = SchemaValidator.Validate(null, schema);
         Assert.False(result.IsValid);
     }
+
+    // ==================== v1.0.1 候选（2026-12-08）：A/B 契约参数 schema ====================
+
+    [Fact]
+    public void QueryEntities_WithAttributes_Optional_Passes()
+    {
+        // A 项：with_attributes 为可选 boolean——不带必过，带也过
+        var schema = ParamSchemas.All["query_entities"];
+        var empty = SchemaValidator.Validate(new Dictionary<string, object>(), schema);
+        Assert.True(empty.IsValid);
+        var withAttr = SchemaValidator.Validate(
+            System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>("""{"with_attributes":true,"layer":"E-TEST"}"""),
+            schema);
+        Assert.True(withAttr.IsValid, string.Join(";", withAttr.Reasons));
+    }
+
+    [Fact]
+    public void ExtractDeviceList_FrameFilter_BlockName_Optional_Passes()
+    {
+        // B1/B2：block_name 与 frame_filter 均可选 string——语义契约在 schema 层固定（接线在壳侧实现）
+        var schema = ParamSchemas.All["extract_device_list"];
+        var withBoth = SchemaValidator.Validate(
+            System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>("""{"block_name":"serjy","frame_filter":"0,0,100,100"}"""),
+            schema);
+        Assert.True(withBoth.IsValid, string.Join(";", withBoth.Reasons));
+    }
+
+    // ==================== v1.0.0b·#g18（2026-12-08）：highlight 可选参 ====================
+
+    [Fact]
+    public void ExtractDeviceList_Highlight_Optional_Passes()
+    {
+        // #g18：highlight 可选 boolean——不带必过（向后兼容），三参齐发也过
+        var schema = ParamSchemas.All["extract_device_list"];
+        var empty = SchemaValidator.Validate(new Dictionary<string, object>(), schema);
+        Assert.True(empty.IsValid);
+        var allThree = SchemaValidator.Validate(
+            System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>("""{"block_name":"$Equip$00002649","frame_filter":"0,0,100,100","highlight":true}"""),
+            schema);
+        Assert.True(allThree.IsValid, string.Join(";", allThree.Reasons));
+        var wrongType = SchemaValidator.Validate(
+            System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>("""{"highlight":"yes"}"""),
+            schema);
+        Assert.False(wrongType.IsValid);   // 类型错误拒——boolean 契约
+    }
 }

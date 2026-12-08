@@ -14,7 +14,8 @@ public sealed class AcadApp
 
     public CommandDispatcher Dispatcher { get; private set; } = new(new Dictionary<string, Commands.IAcadCommand>(), "");
     public MainThreadExecutor Executor { get; private set; } = new(new InlineIdleScheduler());
-    public DocumentInvoker Invoker { get; private set; } = new(() => true);
+    /// <summary>骨架默认恒真守卫（期望文档未携带即放行，preflight 域管）——真值守卫由宿主壳 SetRevalidate 注入（E-02 修复）</summary>
+    public DocumentInvoker Invoker { get; private set; } = new(_ => true);
     public PipeTransportServer Transport { get; private set; } = new();
     public TransportDiscovery Discovery { get; private set; } = new();
 

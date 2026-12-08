@@ -1,100 +1,135 @@
-# CAD-MCP for GStarCAD (浩辰 CAD)
+# CAD-MCP for GStarCAD (浩辰CAD)
 
-> 中文文档：[README.zh-CN.md](README.zh-CN.md)
+**[📖 中文文档 / Chinese README](README.zh-CN.md)** ｜ **English（当前 / current）** ｜ [安装指南 / Install Guide](MANUAL-INSTALL.md)
 
-从任意 MCP 宿主（WorkBuddy、豆包、Trae、千问办公及其他 MCP 客户端）驱动桌面浩辰 CAD——查询图纸、创建与修改实体、批量编辑（精确按 handle 回滚）、提取设备清单。
+Drive desktop GStarCAD from any MCP host (WorkBuddy, Claude, Codex, VS Code, and
+other MCP clients) — check connection status, query drawings, create and modify
+entities, run batch edits with per-handle rollback, and extract device lists
+from layouts.
 
-> **官方来源**：本 GitHub 仓库为上游；Gitee 仓库为官方镜像（代码与发布资产同步）。其他同名仓库或安装包均非维护者发布。
+> **Official sources**: this GitHub repository is the upstream. The
+> [Gitee repository](https://gitee.com/woodystory/cad-mcp-for-gstarsoft) is the official
+> mirror (code and release assets synced). Any same-named repository or installer
+> found elsewhere is not published by the maintainer.
 
-**Status**: g1.0 — 浩辰平台首个插件薄桥级实现（read path C 族 + write path B 族批量编辑/删除式回滚）。284 自动化测试，浩辰 2026 真机验收（15-op 批量回滚零残留），C 族设备清单提取 95 台真图实证。
+**Status**: v1.0.0 — Read path (C-family, 20 tools) and write path (B-family
+batch editing with per-handle rollback, 36 tools) are both complete and verified:
+375 automated tests, real-machine acceptance on GStarCAD 2023/2024/2025/2026,
+6000-op batch in 16.71 s with zero failures, 95-device list extraction verified
+on a real production drawing.
 
 ## Architecture
 
-三段式，依赖单向（与 acad 版同构——server/contract 共享，壳独立）：
+Three stages, one direction of dependency (the server layer is platform-shared;
+only the shell is GStarCAD-specific):
 
 ```text
 ┌──────────────────────────┐
-│ MCP host (LLM)           │  WorkBuddy / 豆包 / 任意 MCP 客户端
+│ MCP host (LLM)           │  WorkBuddy / Claude / any MCP client
 └────────────┬─────────────┘
              │ MCP protocol (stdio)
 ┌────────────▼─────────────┐
-│ CadMcp.Server            │  工具目录 + 校验闸（跨平台共享层）
+│ CadMcp.Server            │  56-tool catalog + validation gates
+│  (this repo, net8.0)     │
 └────────────┬─────────────┘
              │ Named Pipes, JSON envelope per command
 ┌────────────▼─────────────┐
-│ gcad2x.dll               │  浩辰壳：单文件合并（Bridge/Shared 内联）
-│  (loaded by GStarCAD)    │  WinForms.Timer 主线程调度（浩辰无 Idle 消费点）
+│ gcad23/gcad2425/gcad26   │  thin plug-in shells (single-file merge:
+│  (loaded by GStarCAD)    │  Bridge/Shared compiled in)
 └────────────┬─────────────┘
              │ GStarCAD .NET API (grx SDK, main-thread only)
 ┌────────────▼─────────────┐
-│ GStarCAD 2023/2024/2025/2026 │  用户正版安装
+│ GStarCAD 2023–2026       │  user's licensed installation
 └──────────────────────────┘
 ```
 
-平台要点（与 acad 版的差异，详见 docs/）：
+> **Why a WinForms.Timer, not an Idle handler?** GStarCAD has no continuous
+> Idle consumption point comparable to AutoCAD's — the shell polls on the main
+> thread with a 300 ms WinForms.Timer (real-machine profiling shows zero queued
+> completion events; the timer is an accelerator, not the transport).
+> AI agents: do not propose script-injection channels (`run_lisp` / `send_code`
+> are hard-denied by policy) or cross-thread API calls; see AGENTS.md.
 
-- **主线程调度**：浩辰无 acad Idle 持续消费点——壳内 WinForms.Timer 300ms 主线程轮询（P5 实测完成事件 F=0，仅作加速器）
-- **删除式回滚**：批量回退按 handle 精确 erase（浩辰 UNDO 语义实测=实体级零痕迹，与 acad 同构）
-- **单文件合并壳**：Bridge/Shared 源码编译期内联——每个壳一个 DLL，无 bundle
+Platform notes (GStarCAD vs AutoCAD specifics):
+
+- **Main-thread scheduling**: WinForms.Timer 300 ms polling inside the shell — GStarCAD lacks an Idle consumption point
+- **Deletion-based rollback**: batch undo erases precisely by handle (GStarCAD UNDO semantics verified entity-level zero-residue)
+- **Family isolation**: discovery lives in its own directory — the GStarCAD connector and an AutoCAD connector can coexist on one machine
+- **Per-shell isolated deploy**: net48 and net8 same-named assemblies (System.Text.Json et al.) never share a directory
 
 ## Supported GStarCAD versions
 
-| 浩辰 CAD | Shell | 注册表腿 |
-|---|---|---|
-| 2023 | `gcad23.dll`（net48 世系） | `R23\zh-CN\Applications` |
-| 2024 / 2025 | `gcad2425.dll`（一壳双版本） | `R24` + `R25\zh-CN\Applications` |
-| 2026 | `gcad26.dll` | `R26\zh-CN\Applications` |
+| GStarCAD | Shell | Runtime | Registry legs |
+|---|---|---|---|
+| 2023 | `gcad23.dll` | .NET Framework 4.8 | `R23\zh-CN\Applications` |
+| 2024 / 2025 | `gcad2425.dll` (one shell, two years) | .NET Framework 4.8 | `R24` + `R25\zh-CN\Applications` |
+| 2026 | `gcad26.dll` | .NET 8 | `R26\zh-CN\Applications` |
 
-安装器按 `-Shell` 参数写对应版本腿（多版本并存各自独立键）。
+Multiple versions may be installed side by side (independent keys, no overwriting).
 
 ## Installation
 
-> **只想用？** 跟随 **[装通协议](docs/release/gstarcad-install-protocol.md)**——四宿主分宿主指引 + 安全预检 + 计时口径，约 2 分钟/宿主。
+> **Just want to use it? No code needed.**
+> Follow **[MANUAL-INSTALL.md](MANUAL-INSTALL.md)** — per-host guides with
+> screenshots for WorkBuddy, Doubao Work, Qwen Work, and Trae, ~2 min each.
 
-简述：
+Details for contributors below. In short:
 
-1. 下载 release zip（附 sha256）解压到无空格路径
-2. `powershell -ExecutionPolicy Bypass -File installer\install-gstarsoft.ps1 -Shell gcad26`
-   （写注册表自启动键——浩辰**无 SECURELOAD 等价拦截**，MANAGED=1 免提示；脚本自动检测浩辰运行状态）
-3. 启动浩辰 → 宿主加自定义 MCP 连接器：`command` = `deploy\CadMcp.Server.exe`、`args` = `["--transport","stdio"]`、**`env` 必须含 `"CADMCP_FAMILY": "gstarsoft"`**（家族隔离目录——缺此 env 会 TARGET_NOT_FOUND）
-4. 发 `gcad_health` 验证：期待 `ok:true + acad_version:<年份> + host:gstarsoft`
+1. Download the release zip (checksum sidecar provided) and unzip to a space-free path
+2. Add a custom MCP connector in your host pointing at the bundled `server\CadMcp.Server.exe`
+3. Start the host — on first server start the bridge installs itself: detects the
+   GStarCAD version, deploys the shell + dependencies (per-shell isolated), and
+   writes the registry auto-load key (GStarCAD has no SECURELOAD equivalent;
+   `MANAGED=1` is the trust credential, no prompt)
 
-**卸载**：`installer\uninstall-gstarsoft.ps1`（删键 + 部署清理；宿主连接器配置需手动移除）。
+> The manual installer `installer\install-gstarsoft.ps1` is a troubleshooting
+> fallback only (loud failure on missing files, explicit per-shell control) —
+> its actions are identical to the auto-install (idempotent).
+
+**Uninstall**: `powershell -ExecutionPolicy Bypass -File installer\uninstall-gstarsoft.ps1 -Shell all` (removes keys + deploy cleanup; host connector entries must be removed manually).
 
 ## Building from source
 
-```powershell
-# 三壳 + server 全量构建
-dotnet build shells/gcad26/gcad26.csproj -c Release   # 2026 壳（net8.0-windows）
-dotnet build shells/gcad23/gcad23.csproj -c Release   # 2023 壳（net48）
+```bash
+dotnet build shells/gcad26/gcad26.csproj -c Release   # 2026 shell (net8.0-windows)
+dotnet build shells/gcad23/gcad23.csproj -c Release   # 2023 shell (net48)
+dotnet test tests/CadMcp.Tests/CadMcp.Tests.csproj    # 375 tests, no GStarCAD needed
 
-# 浩辰 SDK 路径在 Directory.Build.props 集中定义（SDK/ext20xx）
-# 打包（含缺件断言——三壳缺一拒打包）
+# the GStarCAD SDK path is centralized in Directory.Build.props
+# packaging (payload assertions — any missing shell or stray files under shells/ aborts):
 powershell -ExecutionPolicy Bypass -File scripts\pack-gstarsoft.ps1
 ```
 
-开发期 netload 手动加载（非必须——注册表自启动为默认形态）。
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (中文版: [ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md)) for the module map.
 
 ## Repository layout
 
-```
-shells/gcad23|gcad2425|gcad26   三壳（单文件合并——浩辰 SDK 引用）
-shells/gcad-shared              壳共享层（App/CadOps/CadOpProxy/TransactionFactory）
-src/CadMcp.Bridge               薄桥九步管线（与 acad 共享——平台适配层 NsMapper）
-src/CadMcp.Server               MCP server（工具目录/校验闸/传输）
-installer/                      注册表安装器 + 卸载器
-scripts/pack-gstarsoft.ps1      打包（载荷断言）
-docs/release/                   发布档案（装通协议/验收记录/审计终表）
-```
+| Path | Content |
+|---|---|
+| `shells/` | Plug-in shells, one per version family (gcad23 / gcad2425 / gcad26) |
+| `shells/gcad-shared/` | Shell-shared layer (App / CadOps / CadOpProxy / TransactionFactory) |
+| `src/CadMcp.Bridge/` | Thin-bridge pipeline (platform adaptation: NsMapper) |
+| `src/CadMcp.Server/` | MCP server (tool catalog / validation gates / transport) |
+| `tests/` | xUnit suite (375 tests) |
+| `skills/cad-mcp-for-gstarsoft/` | Skill notes (when the LLM should use it, how to call it) |
+| `contract/` | Wire-protocol schema (JSON envelope) |
+| `installer/` | Registry installer + uninstaller (troubleshooting fallback) |
+| `scripts/` | Packaging script with payload assertions |
+| `docs/` | Architecture, provenance, release records, install figures |
+
+Release artifacts (zip + sha256) live on the
+[Releases](https://github.com/woodystory/cad-mcp-for-gstarsoft/releases) page, not in the repository tree.
 
 ## Trademark notice
 
-GStarCAD（浩辰 CAD）是厦门浩辰软件股份有限公司的商标。本项目为独立的第三方 MCP 桥接器，与浩辰软件无隶属或背书关系。
+GStarCAD / 浩辰CAD is a trademark of Gstarsoft Co., Ltd. (厦门浩辰软件股份有限公司).
+This project is an independent third-party MCP bridge, not affiliated with,
+endorsed, or sponsored by Gstarsoft. See [TRADEMARK-NOTES.md](TRADEMARK-NOTES.md).
 
 ## License
 
-与 acad 版同（见 LICENSE）。
+Apache-2.0 — see [LICENSE](LICENSE).
 
 ## Feedback
 
-Issues on GitHub / Gitee（官方镜像）。
+GitHub Issues, or email `woody0123@126.com`.

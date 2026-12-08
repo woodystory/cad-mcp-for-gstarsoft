@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "cad-mcp-for-gstarsoft": {
+      "type": "stdio",
+      "command": "server\\CadMcp.Server.exe",
+      "cwd": ".",
+      "env": {
+        "CADMCP_FAMILY": "gstarsoft",
+        "DWGMCP_READONLY": "false"
+      },
+      "timeout": 120000
+    }
+  }
+}

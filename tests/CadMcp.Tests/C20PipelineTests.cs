@@ -59,7 +59,7 @@ public class C20PipelineTests
             .Select(t => (IAcadCommand)Activator.CreateInstance(t)!)
             .ToDictionary(c => c.Name, c => c);
         var executor = new MainThreadExecutor(idle);
-        var invoker = new DocumentInvoker(() => true);
+        var invoker = new DocumentInvoker(_ => true);
         var ctx = new CadOpContext { Executor = executor, Invoker = invoker, TxFactory = new FakeTxFactory(), CadOp = (cmd, p) => cad.Execute(cmd, p) };
         var d = new CommandDispatcher(table, "tok-c20", ctx);
         executor.Initialize();

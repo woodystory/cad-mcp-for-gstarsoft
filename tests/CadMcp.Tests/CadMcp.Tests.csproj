@@ -26,4 +26,9 @@
     <ProjectReference Include="..\..\src\CadMcp.Shared\CadMcp.Shared.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- B-18（2026-12-06）：版本探测纯函数单测——壳源码 Link（shells 不产出可引用程序集，且 net48 编不过本测试项目） -->
+    <Compile Include="..\..\shells\gcad-shared\ProductYearProbe.cs" Link="Shell\ProductYearProbe.cs" />
+  </ItemGroup>
+
 </Project>

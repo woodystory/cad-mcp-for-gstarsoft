@@ -120,7 +120,7 @@ public sealed class CommandDispatcher
                         }
                         ops.Add(op);
                     }
-                    innerResp = _ctx.Invoker.Invoke<object>(
+                            innerResp = _ctx.Invoker.Invoke<object>(
                         tx =>
                         {
                             var executor = new Execution.BatchExecutor((cmd, p) =>
@@ -178,7 +178,8 @@ public sealed class CommandDispatcher
                             }
                             return result;
                         },
-                        _ctx.TxFactory) as McpResponse ?? new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "EXECUTION_ERROR", Message = "批量执行返回空" } };
+                        _ctx.TxFactory,
+                        req.Target?.DocumentId) as McpResponse ?? new McpResponse { Id = req.Id, Ok = false, Error = new McpError { Code = "EXECUTION_ERROR", Message = "批量执行返回空" } };   // E-02 修：锁内复验带期望文档
                 }
                 else
                 {
@@ -362,9 +363,11 @@ public sealed class CommandDispatcher
                                             try
                                             {
                                                 // 每个 erase 独立小事务（逐个提交——部分失败不影响已完成部分）
+                                                // E-02 修：rollback 期望文档=暂停时的活动图（非当前请求 target——跨请求回退语义）
                                                 var rr = _ctx.Invoker.Invoke<object>(
                                                     tx => _ctx.CadOp("erase_entity", new Dictionary<string, object> { ["handle"] = h }),
-                                                    _ctx.TxFactory);
+                                                    _ctx.TxFactory,
+                                                    paused.DocumentId);
                                                 erased.Add(h);
                                             }
                                             catch (Exception ex2) { failed.Add($"{h}:{ex2.Message}"); }
@@ -442,7 +445,8 @@ public sealed class CommandDispatcher
                             targetStamp = _ctx.CadOp("_target_stamp", req.Params ?? new Dictionary<string, object>()) as Dictionary<string, object>;
                             return _ctx.CadOp(req.Cmd, req.Params ?? new Dictionary<string, object>());
                         },
-                        _ctx.TxFactory));
+                        _ctx.TxFactory,
+                        req.Target?.DocumentId));   // E-02 修：锁内复验带期望文档（target 携带则比对，未带=null 由 preflight 域管）
                 var dataResult = result is Dictionary<string, object> d ? d : new Dictionary<string, object> { ["raw"] = result };
                 resp = new McpResponse
                 {

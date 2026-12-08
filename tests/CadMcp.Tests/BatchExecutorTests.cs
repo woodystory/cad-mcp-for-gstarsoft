@@ -173,4 +173,38 @@ public class BatchExecutorTests
         var r = bad.Resume("wrong-id", "skip");
         Assert.False(r.Ok);
     }
+
+    // ==================== v1.0.1 候选（2026-12-08）：C 族读路径四件 ====================
+
+    [Fact]
+    public void Preflight_ReadOnlyOps_Not_Forbidden()
+    {
+        // C 项闭环上篇（2026-12-08 复盘）：六禁不含只读命令——query_entities/get_entity 可作 batch op（能力存在+测试背书）
+        var ops = new List<Dictionary<string, object>>
+        {
+            new() { ["cmd"] = "query_entities", ["params"] = new Dictionary<string, object> { ["layer"] = "E-TEST" } },
+            new() { ["cmd"] = "get_entity", ["params"] = new Dictionary<string, object> { ["handle"] = "2A001" } },
+        };
+        Assert.Null(NewExec().Preflight(ops));
+    }
+
+    [Fact]
+    public void Execute_ReadOnly_Ops_Pass_Through()
+    {
+        // C 项端到端：batch 内只读 op 经 execOpInTxn 路由并逐项回执 result——调度与回执形态验证
+        var seen = new List<string>();
+        var ops = new List<Dictionary<string, object>>
+        {
+            new() { ["cmd"] = "query_entities", ["params"] = new Dictionary<string, object> { ["layer"] = "E-TEST" } },
+            new() { ["cmd"] = "get_entity", ["params"] = new Dictionary<string, object> { ["handle"] = "2A001" } },
+        };
+        var r = NewExec().Execute(ops,
+            (cmd, p) => { seen.Add(cmd); return new Dictionary<string, object> { ["echo"] = cmd }; },
+            () => new Dictionary<string, object>());
+        Assert.True(r.Ok);
+        var result = (Dictionary<string, object>)r.Result!;
+        Assert.Equal("completed", result["status"]);
+        Assert.Equal(2, result["total"]);
+        Assert.Equal(new[] { "query_entities", "get_entity" }, seen);   // 两只读 op 均路由到执行器
+    }
 }

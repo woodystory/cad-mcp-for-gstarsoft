@@ -2,6 +2,7 @@
 using CadMcp.Server.Orchestration;
 using Microsoft.Extensions.AI;
 using CadMcp.Server.Config;
+using CadMcp.Server.Policies;
 using CadMcp.Shared.Envelope;
 using System.ComponentModel;
 using System.Text.Json;
@@ -62,6 +63,26 @@ public sealed class BridgeAIFunction : AIFunction
 
         try
         {
+            // 闸前置（E-05 排障修 2026-12-05）：只读/代码闸必须先于 senderFactory——
+            // 原序闸在 LoggedCall.Run ①步，CAD 离线时 senderFactory 先抛 TARGET_NOT_FOUND 折返，
+            // 闸被遮蔽（只读模式+无 CAD → 误报"请启动 CAD"而非"只读拒绝"）。
+            // 闸语义=无条件策略判定，不依赖 CAD 在线状态。
+            var gateVerdict = CallGates.Check(_entry.Name, _cfg);
+            if (gateVerdict != GateVerdict.Pass)
+            {
+                var gateCode = CallGates.ErrorCode(gateVerdict);
+                return ValueTask.FromResult<object?>(new Dictionary<string, object>
+                {
+                    ["ok"] = false,
+                    ["error"] = new Dictionary<string, object>
+                    {
+                        ["code"] = gateCode,
+                        ["message"] = gateCode,
+                        ["recovery"] = FailureMatrix.Recovery(gateCode),
+                    },
+                });
+            }
+
             LoggedCall.ISendBoundAsync sender;
             try
             {
@@ -105,7 +126,6 @@ public sealed class BridgeAIFunction : AIFunction
 
             // health 成功捕获会话绑定（宽容提取——payload 可能是格式化 JSON 字符串或对象）
             if (_entry.BridgeCommand == "health" && r.DispatchPayload is not null)
-            {
                 try
                 {
                     // DispatchPayload=Send() 返回 Dictionary——raw 键=薄桥帧原文（零转义字符串扫描）
@@ -130,6 +150,12 @@ public sealed class BridgeAIFunction : AIFunction
                             var q1 = rawStr.IndexOf('"', colon);
                             var q2 = rawStr.IndexOf('"', q1 + 1);
                             if (q1 >= 0 && q2 > q1) documentId = rawStr[(q1 + 1)..q2];
+                            // E-02 复测修（2026-12-04 22:44）：帧原文是 JSON 文本——路径值为转义形态
+                            // （反斜杠翻倍 `\\` + 中文 `\uXXXX`）。朴素扫描提取的是转义串，直接入库会与
+                            // 真实 doc.Name 不等 → 守卫误拒 open_doc（TARGET_CHANGED）。补 JSON 字符串反转义。
+                            if (!string.IsNullOrEmpty(documentId))
+                                try { documentId = System.Text.Json.JsonDocument.Parse("\"" + documentId + "\"").RootElement.GetString(); }
+                                catch { documentId = documentId.Replace("\\\\", "\\"); }
                         }
                         if (iPid >= 0)
                         {
@@ -145,7 +171,34 @@ public sealed class BridgeAIFunction : AIFunction
                     }
                 }
                 catch { /* 捕获失败不阻塞 health 返回 */ }
-            }
+
+            // E-02 修（2026-12-04）：open_doc/saveas_doc 成功后刷新会话绑定——AI 主动切图=合法跟随新活动图。
+            // 此前 SessionBinding 只在 health 刷新：open_doc 后绑定停留旧图，写命令带旧 document_id
+            // → 壳层锁内复验（App.SetRevalidate 真值守卫）拒 TARGET_CHANGED——但 AI 主动 open_doc 是合法操作，
+            // 不应被自己上一条命令造成的"过期绑定"误伤。跟随刷新后：open_doc→写命令=直通新图；
+            // 用户 GUI 手动切图（server 无感知）→ 绑定过期 → 守卫拒 → recovery 指引 health 重绑。语义闭环。
+            else if ((_entry.BridgeCommand == "open_doc" || _entry.BridgeCommand == "saveas_doc")
+                     && r.DispatchPayload is Dictionary<string, object> od
+                     && BridgeAIFunction.SessionBinding is { } sb)
+                try
+                {
+                    // open_doc 回执 data.document_id=新图全路径（壳 OpenDoc 返回）；raw 帧 JSON 双保险解析
+                    string? newDoc = null;
+                    if (od.TryGetValue("raw", out var orv) && orv?.ToString() is { } oraw)
+                    {
+                        var doc = System.Text.Json.JsonDocument.Parse(oraw).RootElement;
+                        if (doc.TryGetProperty("result", out var res2) && res2.TryGetProperty("data", out var dat2)
+                            && dat2.TryGetProperty("document_id", out var did2))
+                            newDoc = did2.GetString();
+                    }
+                    if (string.IsNullOrEmpty(newDoc) && od.TryGetValue("data", out var odData)
+                        && odData is Dictionary<string, object> odD
+                        && odD.TryGetValue("document_id", out var didObj))
+                        newDoc = didObj?.ToString();
+                    if (!string.IsNullOrEmpty(newDoc))
+                        SessionBinding = (newDoc, sb.Pid);
+                }
+                catch { /* 刷新失败不阻塞 open_doc 返回——下次 health 修正 */ }
 
             // 折返/闸错误 → 错误作为结果（MCP 模式：isError=false+错误 JSON——三段式文案直达 LLM）
             if (r.FoldedError is not null)

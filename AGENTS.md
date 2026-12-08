@@ -6,8 +6,7 @@
 ## 开工前必读
 
 1. **读 `docs/SHARED-PROVENANCE.md`**——共享边界（`src/CadMcp.Server`/`src/CadMcp.Shared`/`contract/` 不做产品专属逻辑）与跨仓同步纪律。
-2. **读 `docs/release/`**——g1.0 集成首测收口报告、`gstarcad-install-protocol.md`（安装协议）、宿主 tools/list 记录——实现现状与验收结论的单一事实源。
-3. **设计决策**随代码注释（各节带 SDP 编号引用可回溯）；开放问题以最新收口报告为准。
+2. **设计决策**随代码注释（各节带编号引用可回溯）；开放问题以代码注释最新状态为准。
 
 ## 红线（违反即停）
 
@@ -47,7 +46,7 @@
 8. **UNDO = 删除式零痕迹**（C3 真机定案）——erase 不产生实体 UNDO 记录，
    删除式回滚立论成立；highlight 占 UNDO 显示层（可被 Ctrl+Z 撤销，非数据损失）。
 
-细节：`docs/release/`（收口报告）。
+细节：随代码注释（各节编号引用可回溯）。
 
 ## API 层选择（评审 Agent 必读）
 
@@ -80,10 +79,10 @@ publish 到同一目录（同名依赖不同版本共目录 = 启动闪退事故
 publish → 验三壳 DLL 齐全 → 重启浩辰（进程存活）→ 验 Applications 注册表键
 （LOADCTRLS=2 + MANAGED=1）→ server 握手 health ok → 才算部署完成。
 浩辰无 SECURELOAD 信任机制；对应风险 = 键写错/指向不存在的 LOADER。
-细节：`docs/release/gstarcad-install-protocol.md`。
+细节：`MANUAL-INSTALL.zh-CN.md` §5 排障。
 
 ## 经验沉淀机制
 
 真机问题修复后**当次会话内**沉淀进 `docs/`（按"可执行规则"格式，不写叙事）；
-打包/发布面教训沉淀进脚本注释与 `docs/release/`；每阶段验收复审一次
+打包/发布面教训沉淀进脚本注释；每阶段验收复审一次
 （升级为铁律/标记过时）。

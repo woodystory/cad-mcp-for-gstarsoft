@@ -36,12 +36,16 @@ Gssoft*.dll
 acdbmgd.dll
 accoremgd.dll
 acmgd.dll
+/gcad-prep/
 
 # ═══ 5 · 客户/业务数据（红线 #2：图纸与业务数据永不入仓——测试图只在本地） ═══
 *.dwg
 *.dxf
 test-data/
 sample-drawings/
+
+# ═══ 4b · 灾备 bundle（改史前安全网，只本地） ═══
+docs/backup/
 
 # ═══ 6 · 运行时产物（发现文件/日志/临时） ═══
 discovery/

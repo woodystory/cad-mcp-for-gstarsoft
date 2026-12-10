@@ -1,5 +1,8 @@
 # CAD-MCP for GStarCAD (浩辰CAD)
 
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/woodystory/cad-mcp-for-gstarsoft)
+
+
 **English README** ｜ **[📖 中文文档](README.zh-CN.md)（当前）** ｜ [安装指南](docs/zh-CN/MANUAL-INSTALL.md)
 
 通过标准 MCP 协议，让任何 MCP 宿主（WorkBuddy、豆包、千问办公、Trae 及其他 MCP 客户端）

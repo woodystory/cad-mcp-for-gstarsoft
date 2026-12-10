@@ -1,5 +1,8 @@
 # CAD-MCP for GStarCAD (浩辰CAD)
 
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/woodystory/cad-mcp-for-gstarsoft)
+
+
 **[📖 中文文档 / Chinese README](README.zh-CN.md)** ｜ **English（当前 / current）** ｜ [安装指南 / Install Guide](docs/en/MANUAL-INSTALL.md)
 
 Drive desktop GStarCAD from any MCP host (WorkBuddy, Claude, Codex, VS Code, and

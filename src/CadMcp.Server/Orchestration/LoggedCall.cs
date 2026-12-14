@@ -70,6 +70,7 @@ public static class LoggedCall
         // ⑥ SendBoundAsync
         var cmd = Mapping.ToolCommandMap.ToBridgeCommand(toolName);
         log.Add($"⑥SendBoundAsync: {toolName} → {cmd}");
+        log.Add($"⑥id: {CadMcp.Shared.Provenance.MintId("call")}");
         object? payload;
         try
         {

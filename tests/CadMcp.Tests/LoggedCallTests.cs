@@ -30,9 +30,10 @@ public class LoggedCallTests
         var sender = new FakeSender();
         var r = LoggedCall.Run("gcad_health", new Dictionary<string, object>(), Cfg, sender, owner: null);
         Assert.True(r.PassedGates);
-        Assert.Equal(6, r.StepLog.Count);                       // 六步日志全
+        Assert.Equal(7, r.StepLog.Count);                       // 六步日志全 + provenance id 行（⑥id）
         Assert.Contains("①只读闸", r.StepLog[0]);
         Assert.Contains("⑥SendBoundAsync", r.StepLog[5]);
+        Assert.Contains("⑥id: ", r.StepLog[6]);                // build provenance id 在位
         Assert.Single(sender.Sent);                             // health 派单
         Assert.Equal("health", sender.Sent[0].cmd);             // gcad_ 前缀已剥
     }

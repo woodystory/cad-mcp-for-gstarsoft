@@ -18,6 +18,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <AssemblyMetadata Include="BuildTag" Value="b8495501" />
+  </ItemGroup>
+
   <Target Name="CopyBridgeBundle" AfterTargets="Publish">
     <ItemGroup>
       <!-- #51：三壳 bundle 全量拷贝（此前只拷 acad25——#48 三壳落地时漏改，publish 永远只有 acad25，

@@ -113,6 +113,7 @@ powershell -ExecutionPolicy Bypass -File scripts\pack-gstarsoft.ps1
 | `docs/` | 架构、安装指引、测试、变更日志、商标声明 |
 
 发布物（zip + sha256）在 [Releases](https://github.com/woodystory/cad-mcp-for-gstarsoft/releases) 页，不在仓库文件树。
+包内目录名以解压后的 `cad-mcp-for-gstar soft` 为准（资产固定名纪律——解压即用，无需版本戳）。
 
 ## 商标声明
 

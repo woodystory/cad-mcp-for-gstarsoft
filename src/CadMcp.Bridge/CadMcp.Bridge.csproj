@@ -12,6 +12,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AssemblyMetadata Include="BuildTag" Value="b8495501" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="CadMcp.Tests" />
   </ItemGroup>
 </Project>

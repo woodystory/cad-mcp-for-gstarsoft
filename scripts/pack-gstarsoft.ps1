@@ -14,6 +14,7 @@ Set-Location $root   # publish 相对路径锚定仓库根（子进程 cwd 继�
 # 改版本号或重打包时同步改这两处（#13 冻结闸门：server.json/manifest/connector-meta 三戳联动同一天改）。
 $PkgVersion = "1.0.0"
 $PkgStamp = "20261208d"
+$BuildId = "b8495501"        # 与 CadMcp.Shared/Provenance.cs 的 BuildTag 常量保持一致
 $staging = Join-Path $OutDir "cad-mcp-for-gstarsoft"
 $shells = @("gcad23", "gcad2425", "gcad26")
 
@@ -166,6 +167,21 @@ Copy-Item $skillSrc -Destination $skillDst -Force
 Write-Host "分发层就位：$($distFiles.Count) 文件 + SKILL.md（双位置）"
 
 Write-Host "=== 4. zip 打包 ==="
+# build provenance 终验：server dll 版本资源须含 +bt 段（AssemblyInformationalVersion 后缀）
+$srvDll = Join-Path $staging "server/CadMcp.Server.dll"
+if (-not (Test-Path $srvDll)) { throw "server/CadMcp.Server.dll 缺件（staging 布局异常）" }
+$btBytes = [System.Text.Encoding]::Unicode.GetBytes("+bt$BuildId")
+$dllBytes = [System.IO.File]::ReadAllBytes($srvDll)
+$found = $false
+for ($i = 0; $i -le $dllBytes.Length - $btBytes.Length; $i++) {
+    if ($dllBytes[$i] -eq $btBytes[0]) {
+        $match = $true
+        for ($j = 1; $j -lt $btBytes.Length; $j++) { if ($dllBytes[$i+$j] -ne $btBytes[$j]) { $match = $false; break } }
+        if ($match) { $found = $true; break }
+    }
+}
+if (-not $found) { throw "终验失败: server dll 缺 +bt$BuildId 构建标识后缀（staging dll 与当前源码不同步？）" }
+Write-Host "build provenance: +bt$BuildId 在位（server dll 版本资源）"
 $zipPath = Join-Path $OutDir ("cad-mcp-for-gstarsoft-v{0}-{1}-win-x64.zip" -f $PkgVersion, $PkgStamp)
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path "$staging/*" -DestinationPath $zipPath -Force

@@ -68,7 +68,7 @@ public sealed class PluginClient : LoggedCall.ISendBoundAsync
 
             var frame = System.Text.Json.JsonSerializer.Serialize(new
             {
-                id = $"s-{Guid.NewGuid():N}",
+                id = CadMcp.Shared.Provenance.MintId("s"),
                 cmd = bridgeCommand,
                 auth_token = _token,                             // 收敛批项 2：来自发现文件
                 @params = payload,

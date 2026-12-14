@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 源仓库 | github.com/woodystory/cad-mcp-for-autocad（public） |
+| 源仓库 | github.com/woodystory/cad-mcp-for-autocad（public，GStarCAD-MCP 同源姊妹仓） |
 | 源基线 | **tag `v1.0.0`（commit a7205ce9849704bb1fd4ef208f970af9b3d1d066）** |
 | 复制日期 | 2026-12-02 |
 | 复制内容 | `src/CadMcp.Server`（全部）/ `src/CadMcp.Shared`（全部）/ `src/CadMcp.Bridge`（全部——浩辰三分叉改造在本地进行）/ `contract/`（三件）/ `src/tests/CadMcp.Tests`（一致性五测试） |
@@ -39,3 +39,4 @@
 |---|---|---|
 | 2026-12-02 | 首次复制（v1.0.0 基线，147+3 文件） | a7205ce |
 | 2026-12-08 | 登记既有差异：`Shared/Envelope/SchemaValidator.cs` 带 `with_attributes`+`highlight` 两 Optional 参数（g1.0 真机验证期 gcad 侧新增，非 acad 复制内容）——"零修改"表述以此为准修正；待 acad 侧对应字段回灌后归一对齐 | — |
+| 2026-12-11 | **归一对齐达成（acad 侧 #52 回灌完成，acad commit 52caa97）**：acad 仓已落地 `with_attributes`+`highlight` 两 Optional（SchemaValidator 同行）+ `Shared/Entities/EntityTypeName.cs`+`Shared/Geometry/FrameRect.cs` 单源同构照搬 + 三壳接线（B1 block_name/B2a frame_filter 消费）——两仓该四文件语义级一致（注释语境差异：acad 侧标注 acad #52 回灌/三壳=acad25/26/27）。注意方向：本次是 **gcad→acad 回灌**（反向），依纪律不回写本仓代码；本行仅登记归一状态 | — |

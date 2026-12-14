@@ -8,6 +8,11 @@
   "source": "cad-mcp-for-gstarsoft",
   "type": "mcp",
   "version": "1.0.0",
+  "attribution": {
+    "author": "woodystory",
+    "source": "https://github.com/woodystory/cad-mcp-for-gstarsoft",
+    "license": "Apache-2.0"
+  },
   "examples_zh": [
     "检查浩辰 CAD 连接状态",
     "查看当前图纸里有多少个实体",

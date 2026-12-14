@@ -167,10 +167,10 @@ Copy-Item $skillSrc -Destination $skillDst -Force
 Write-Host "分发层就位：$($distFiles.Count) 文件 + SKILL.md（双位置）"
 
 Write-Host "=== 4. zip 打包 ==="
-# build provenance 终验：server dll 版本资源须含 +bt 段（AssemblyInformationalVersion 后缀）
+# build provenance 终验：server dll 元数据 blob 须含 BuildTag（AssemblyMetadata，UTF-8）
 $srvDll = Join-Path $staging "server/CadMcp.Server.dll"
 if (-not (Test-Path $srvDll)) { throw "server/CadMcp.Server.dll 缺件（staging 布局异常）" }
-$btBytes = [System.Text.Encoding]::Unicode.GetBytes("+bt$BuildId")
+$btBytes = [System.Text.Encoding]::UTF8.GetBytes("$BuildId")
 $dllBytes = [System.IO.File]::ReadAllBytes($srvDll)
 $found = $false
 for ($i = 0; $i -le $dllBytes.Length - $btBytes.Length; $i++) {
@@ -180,8 +180,8 @@ for ($i = 0; $i -le $dllBytes.Length - $btBytes.Length; $i++) {
         if ($match) { $found = $true; break }
     }
 }
-if (-not $found) { throw "终验失败: server dll 缺 +bt$BuildId 构建标识后缀（staging dll 与当前源码不同步？）" }
-Write-Host "build provenance: +bt$BuildId 在位（server dll 版本资源）"
+if (-not $found) { throw "终验失败: server dll 缺 AssemblyMetadata BuildTag $BuildId（staging dll 与当前源码不同步？）" }
+Write-Host "build provenance: $BuildId 在位（server dll 元数据 blob）"
 $zipPath = Join-Path $OutDir ("cad-mcp-for-gstarsoft-v{0}-{1}-win-x64.zip" -f $PkgVersion, $PkgStamp)
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path "$staging/*" -DestinationPath $zipPath -Force

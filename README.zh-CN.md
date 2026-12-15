@@ -5,6 +5,16 @@
 
 **English README** ｜ **[📖 中文文档](README.zh-CN.md)（当前）** ｜ [安装指南](docs/zh-CN/MANUAL-INSTALL.md)
 
+## 演示
+
+**聊天画图** —— 一句话，AI 在浩辰 CAD 里画出卡通角色：
+
+![聊天画图演示](docs/figures/demo/draw-cartoons.gif)
+
+**聊天清点** —— 从真实消防图提取 94 台设备出清单，结果在图上高亮定位：
+
+![设备清点演示](docs/figures/demo/extract-devices.gif)
+
 通过标准 MCP 协议，让任何 MCP 宿主（WorkBuddy、豆包、千问办公、Trae 及其他 MCP 客户端）
 直接操作桌面浩辰 CAD——检查连接状态、查询图纸、创建修改实体、批量编辑（按 handle
 精确回滚）、提取设备清单。

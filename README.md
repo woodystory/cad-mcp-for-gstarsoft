@@ -5,6 +5,17 @@
 
 **[📖 中文文档 / Chinese README](README.zh-CN.md)** ｜ **English（当前 / current）** ｜ [安装指南 / Install Guide](docs/en/MANUAL-INSTALL.md)
 
+## Demo
+
+**Chat-to-draw** — one sentence, cartoon characters drawn in GStarCAD:
+
+![Chat-to-draw demo](docs/figures/demo/draw-cartoons.gif)
+
+**Chat-to-count** — extract 94 devices from a real fire-protection drawing into
+a list, with the results highlighted on the drawing:
+
+![Device extraction demo](docs/figures/demo/extract-devices.gif)
+
 Drive desktop GStarCAD from any MCP host (WorkBuddy, Claude, Codex, VS Code, and
 other MCP clients) — check connection status, query drawings, create and modify
 entities, run batch edits with per-handle rollback, and extract device lists

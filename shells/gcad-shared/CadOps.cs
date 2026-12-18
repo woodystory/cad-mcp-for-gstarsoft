@@ -49,6 +49,7 @@ public static class CadOps
             "zoom_window" => ZoomWindow(p),
             "zoom_to_entity" => ZoomToEntity(p),
             "extract_device_list" => ExtractDeviceList(p),
+            "get_block_usage_stats" => GetBlockUsageStats(p),   // v1.1 Track1.2 增量：块引用计数表（支腿1 审核轴）
             "_target_stamp" => TargetStamp(p),
 
             "create_circle" => CreateCircle(p),
@@ -319,6 +320,76 @@ private static object ListBlocks(Dictionary<string, object> p)
         if (!btr.Name.StartsWith("*")) blocks.Add(btr.Name);   // 匿名块过滤
     }
     return new Dictionary<string, object> { ["blocks"] = blocks, ["count"] = blocks.Count };
+}
+
+// v1.1 Track1.2（2026-12-18）：块引用计数表——支腿1"清理瘦身"审核轴核心工具。
+// 缘起：list_blocks 只报名单不报引用，AI 判定块可否删除需逐块 intersect_with 轮询（13 分钟清点教训同款）。
+// 双计数口径：direct=模型空间+全部布局的顶层 INSERT；nested=被其他块定义内部引用（宿主≠自身，防自引用）。
+// 排除：* 匿名块（对齐 ListBlocks L319 过滤）+ 布局块（IsLayout——非用户块不可删）。
+// CountBlockRefs 独立成法：delete_block_definition 删除前复核复用同一口径（不信任调用方传参）。
+private static object GetBlockUsageStats(Dictionary<string, object> p)
+{
+    var doc = GssoftApp.DocumentManager.MdiActiveDocument!;
+    var db = doc.Database;
+    var tr = db.TransactionManager.TopTransaction ?? throw new InvalidOperationException("无活动事务");
+    var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+    var stats = new List<Dictionary<string, object>>();
+    foreach (ObjectId id in bt)
+    {
+        var btr = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+        if (btr.Name.StartsWith("*") || btr.IsLayout) continue;   // 匿名块+布局块排除（口径同 ListBlocks/DeleteLayer）
+        stats.Add(new Dictionary<string, object>
+        {
+            ["block_name"] = btr.Name,
+            ["direct_refs"] = CountBlockRefs(tr, db, btr.Name),
+            ["nested_refs"] = CountNestedRefs(tr, db, btr.Name),
+        });
+    }
+    return new Dictionary<string, object>
+    {
+        ["stats"] = stats,
+        ["count"] = stats.Count,
+        ["note"] = "direct+nested 双零方可安全删除——删除用 delete_block_definition（内含复核门禁）",
+    };
+}
+
+/// <summary>direct 引用计数：模型空间+全部布局的顶层 INSERT 解引用比对（非递归——嵌套插入的块由 nested 口径计）</summary>
+private static int CountBlockRefs(Transaction tr, Database db, string blockName)
+{
+    var count = 0;
+    var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+    foreach (ObjectId btrId in bt)
+    {
+        var host = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
+        if (!host.IsLayout) continue;   // 只扫模型空间+布局（direct 口径）
+        foreach (ObjectId entId in host)
+        {
+            if (tr.GetObject(entId, OpenMode.ForRead) is BlockReference br
+                && (tr.GetObject(br.BlockTableRecord, OpenMode.ForRead) as BlockTableRecord)?.Name?.Equals(blockName, StringComparison.OrdinalIgnoreCase) == true)
+                count++;
+        }
+    }
+    return count;
+}
+
+/// <summary>nested 引用计数：非布局非匿名块定义内部的 INSERT（宿主≠自身——自引用不计）</summary>
+private static int CountNestedRefs(Transaction tr, Database db, string blockName)
+{
+    var count = 0;
+    var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+    foreach (ObjectId btrId in bt)
+    {
+        var host = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
+        if (host.IsLayout || host.Name.StartsWith("*")) continue;   // 只扫用户块定义（nested 口径）
+        if (host.Name.Equals(blockName, StringComparison.OrdinalIgnoreCase)) continue;   // 自引用不计
+        foreach (ObjectId entId in host)
+        {
+            if (tr.GetObject(entId, OpenMode.ForRead) is BlockReference br
+                && (tr.GetObject(br.BlockTableRecord, OpenMode.ForRead) as BlockTableRecord)?.Name?.Equals(blockName, StringComparison.OrdinalIgnoreCase) == true)
+                count++;
+        }
+    }
+    return count;
 }
 
 private static object ListLayouts(Dictionary<string, object> p)

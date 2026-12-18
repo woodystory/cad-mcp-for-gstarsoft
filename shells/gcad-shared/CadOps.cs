@@ -70,6 +70,7 @@ public static class CadOps
             "erase_entity" => EraseEntity(p),
             "create_layer" => CreateLayer(p),
             "delete_layer" => DeleteLayer(p),
+            "delete_block_definition" => DeleteBlockDefinition(p),   // v1.1 Track1.2 增量：删块定义（写门禁三重安全）
             "save_doc" => SaveDoc(p),
             "saveas_doc" => SaveAsDoc(p),
             "open_doc" => OpenDoc(p),
@@ -1459,6 +1460,31 @@ private static object ListTextStyles(Dictionary<string, object> p)
             ltr.UpgradeOpen();
             ltr.Erase();
             return new Dictionary<string, object> { ["name"] = name, ["deleted"] = true };
+        }
+
+        /// <summary>v1.1 Track1.2（2026-12-18）：删除块定义（B 族写门禁三重安全）——支腿1"清理瘦身"删步执行工具。
+        /// 三重安全：①匿名/布局名前置拒 ②删除前内部二次复核引用计数（调 CountBlockRefs/CountNestedRefs
+        /// 与 get_block_usage_stats 同口径——不信任调用方传参）③CAD UNDO 可回退（事务外原生撤销栈）。
+        /// 与 delete_layer 同构：拒绝路径全 throw（直通分支 catch → EXECUTION_ERROR 带具体计数）。</summary>
+        private static object DeleteBlockDefinition(Dictionary<string, object> p)
+        {
+            var tr = GssoftApp.DocumentManager.MdiActiveDocument!.Database.TransactionManager.TopTransaction ?? throw new InvalidOperationException("无活动事务");
+            var name = ((System.Text.Json.JsonElement)p["block_name"]).GetString()!;
+            var db = GssoftApp.DocumentManager.MdiActiveDocument!.Database;
+            // ① 匿名块/布局名前置拒（* 前缀=匿名块与布局空间命名域）
+            if (name.StartsWith("*")) throw new InvalidOperationException($"块 {name} 为匿名块或布局——不可删除");
+            var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            if (!bt.Has(name)) throw new InvalidOperationException($"块 {name} 不存在（get_block_usage_stats 可查全表）");
+            // ② 内部二次复核（不信任调用方——同口径双计数非双零必拒）
+            var direct = CountBlockRefs(tr, db, name);
+            var nested = CountNestedRefs(tr, db, name);
+            if (direct > 0 || nested > 0)
+                throw new InvalidOperationException($"块 {name} 仍有 {direct + nested} 处引用（direct={direct}, nested={nested}）——拒绝删除（先清理引用实体或改用 get_block_usage_stats 复查）");
+            // ③ 复核双零过 → 删除（写门禁 Revalidate target 校验在薄桥侧已过）
+            var btr = (BlockTableRecord)tr.GetObject(bt[name], OpenMode.ForWrite);
+            btr.UpgradeOpen();
+            btr.Erase();
+            return new Dictionary<string, object> { ["block_name"] = name, ["deleted"] = true, ["note"] = "块定义已删除——CAD UNDO 可回退" };
         }
 
         /// <summary>M5 批A-3 保存当前文档</summary>

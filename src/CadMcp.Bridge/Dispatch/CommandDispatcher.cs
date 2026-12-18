@@ -495,10 +495,13 @@ public sealed class CommandDispatcher
     public bool Revalidate(McpRequest req)
     {
         // M1.4 最小实现：写命令必须带 target（写前验证纪律——DOCUMENT_UNCONFIRMED 语义前置）
+        // v1.1 Track1.2：+delete_block_definition（B 族写门禁——无 target 不早拒则门禁失效）
+        // 注：erase_entity/delete_layer 语义上也属写门禁候选（既有缺口）——未批复不动，挂 Track 1.2 收尾清单议
         var isWrite = ParamSchemas.All.TryGetValue(req.Cmd, out var schema) && schema.Required.Count > 0
                       && req.Cmd.StartsWith("create") || req.Cmd == "modify_entity" || req.Cmd == "write_xdata"
                       || req.Cmd == "set_layer_props" || req.Cmd == "add_group" || req.Cmd == "delete_group"
-                      || req.Cmd == "insert_block" || req.Cmd == "set_entity_visibility" || req.Cmd == "resume_batch";
+                      || req.Cmd == "insert_block" || req.Cmd == "set_entity_visibility" || req.Cmd == "resume_batch"
+                      || req.Cmd == "delete_block_definition";
         if (isWrite && req.Target is null)
             return false;
         // 第 1 轮 A3 修复：写命令 target.pid 活性校验（PID 不存在=TARGET_LOST——防幽灵 PID 写入）

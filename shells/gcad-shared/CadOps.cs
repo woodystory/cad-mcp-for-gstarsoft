@@ -285,7 +285,25 @@ private static object GetDocInfo(Dictionary<string, object> p)
         ["version_source"] = VersionSource,
         ["extmin"] = new Dictionary<string, object> { ["x"] = db.Extmin.X, ["y"] = db.Extmin.Y },
         ["extmax"] = new Dictionary<string, object> { ["x"] = db.Extmax.X, ["y"] = db.Extmax.Y },
+        // v1.1 Track1.2 增密③：entity_count（模型空间实体总数）——瘦身前后不变验证。
+        // 防御：无事务上下文（resume_batch 暂停态 M5-#41 复用本命令做 DOCUMENT_CHANGED 检查——
+        // 暂停时无 TopTransaction）置 null 不 throw——name 等既有字段照常返回，M5-#41 语义不破。
+        ["entity_count"] = SafeModelSpaceCount(db),
     };
+}
+
+/// <summary>增密③辅助：模型空间计数——无事务/无文档时返 null（增密字段失败不拖垮主回执）</summary>
+private static object? SafeModelSpaceCount(Database db)
+{
+    try
+    {
+        var tr = db.TransactionManager.TopTransaction;
+        if (tr is null) return null;   // 暂停态/事务外——如实 null
+        var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+        var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+        return ms.Cast<ObjectId>().Count();   // 口径与 _target_stamp entity_count 对齐（TargetStamp L722）
+    }
+    catch { return null; }
 }
 
 private static object ListLayers(Dictionary<string, object> p)
@@ -294,6 +312,21 @@ private static object ListLayers(Dictionary<string, object> p)
     var db = doc.Database;
     var tr = db.TransactionManager.TopTransaction ?? throw new InvalidOperationException("无活动事务");
     var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+    // v1.1 Track1.2 增密①：entity_count（每层实体数）——支腿1 图层审核判定"空层可删/满层需清"。
+    // 口径=模型空间+全部布局全量实体（与 get_block_usage_stats direct 口径一致）；O(L+N) 一趟分组。
+    var perLayer = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+    var btAll = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+    foreach (ObjectId btrId in btAll)
+    {
+        var host = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
+        if (!host.IsLayout) continue;
+        foreach (ObjectId entId in host)
+        {
+            if (tr.GetObject(entId, OpenMode.ForRead) is not Entity ent) continue;
+            var k = ent.Layer;
+            perLayer[k] = perLayer.TryGetValue(k, out var c) ? c + 1 : 1;
+        }
+    }
     var layers = new List<Dictionary<string, object>>();
     foreach (ObjectId id in lt)
     {
@@ -303,6 +336,7 @@ private static object ListLayers(Dictionary<string, object> p)
             ["name"] = ltr.Name,
             ["is_frozen"] = ltr.IsFrozen,
             ["color"] = ltr.Color.ColorIndex.ToString(),
+            ["entity_count"] = perLayer.TryGetValue(ltr.Name, out var n) ? n : 0,
         });
     }
     return new Dictionary<string, object> { ["layers"] = layers, ["count"] = layers.Count };
@@ -460,6 +494,10 @@ private static object ListTextStyles(Dictionary<string, object> p)
             if (layer is not null && !ent.Layer.Equals(layer, StringComparison.OrdinalIgnoreCase)) continue;
             if (wantType is not null && !ent.GetType().Name.Equals(wantType, StringComparison.OrdinalIgnoreCase)) continue;
             var s = EntitySummary(tr, ent);
+            // v1.1 Track1.2 增密②：text 字段（DBText/MText）——F1 重命名解析轴数据基础（文字枚举带内容，
+            // 免逐实体 get_entity 轮询；提取逻辑与 SearchText 同款三元式）
+            if (ent is DBText dt) s["text"] = dt.TextString;
+            else if (ent is MText mt) s["text"] = mt.Contents;
             if (ent is BlockReference br) BlockRefEnrich(tr, s, br, withAttrs);   // 块引用带 block_name（with_attributes 再带属性+坐标）
             items.Add(s);
         }
@@ -1504,7 +1542,10 @@ private static object ListTextStyles(Dictionary<string, object> p)
             var fi2 = new System.IO.FileInfo(doc.Name);
             var savedOk = fi2.Exists && fi2.LastWriteTimeUtc > before;
             if (!savedOk && saveErr is not null) throw saveErr;   // 真失败才抛
-            return new Dictionary<string, object> { ["saved"] = true, ["path"] = doc.Name };
+            // v1.1 Track1.2 增密④：file_size——瘦身前后字节对比（FileInfo 现成零额外 IO）
+            var receipt = new Dictionary<string, object> { ["saved"] = true, ["path"] = doc.Name };
+            if (savedOk) receipt["file_size"] = fi2.Length;
+            return receipt;
         }
 
         /// <summary>M5 批B-2 另存为</summary>

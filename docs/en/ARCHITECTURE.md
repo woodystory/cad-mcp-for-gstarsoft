@@ -41,7 +41,7 @@ assembly** — Bridge/Shared sources are compiled into each shell DLL via csproj
 | `src/CadMcp.Bridge` | CAD-side orchestrator — nine-step pipeline (parse→token→gates→dispatch→execute→filtered receipt), batch orchestration, main-thread execution (net8.0, no CAD references) | `CommandDispatcher`, `BatchExecutor`, `MainThreadExecutor`, `NsMapper` (68-line red line) |
 | `shells/gcad-shared/` | Shell-shared sources — linked into all three shells, **zero source divergence** (identity derived from assembly name) | `App`, `CadOps`, `CadOpProxy`, `CommandCompletionDriver` |
 | `shells/gcad23/gcad2425/gcad26` | GStarCAD plug-in shells — `IExtensionApplication` entry, real transactions; 2023 uses `GCAD_2023_LEGACY` (gmdb/gmap legacy lineage), 2024+ uses Gssoft.Gscad.* (GcDbMgd trio), 2026 on net8 | `App` (six-step init / Terminate) |
-| `tests/CadMcp.Tests` | 337 automated tests (contract / pipeline / batch / scheduling / guards) | xUnit |
+| `tests/CadMcp.Tests` | 380 automated tests (contract / pipeline / batch / scheduling / guards) | xUnit |
 
 ## Threading & Scheduling (GStarCAD single channel — the essential difference from acad's dual channel)
 
@@ -105,7 +105,7 @@ shells/gcad-shared         — shell-shared sources (linked, zero divergence acr
 shells/gcad23              — GStarCAD 2023 shell (net48, GrxCAD.* legacy lineage, GCAD_2023_LEGACY)
 shells/gcad2425            — GStarCAD 2024/2025 shell (net48, GcDbMgd trio, one shell for two years)
 shells/gcad26              — GStarCAD 2026 shell (net8.0-windows)
-tests/CadMcp.Tests         — xUnit suite (337 tests)
+tests/CadMcp.Tests         — xUnit suite (380 tests)
 ```
 
 The GStarCAD SDK path is centralized in `Directory.Build.props`, referenced at

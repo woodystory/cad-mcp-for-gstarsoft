@@ -37,7 +37,7 @@ csproj `Compile Link` 内联进每个壳 DLL（单文件合并），壳即桥。
 | `src/CadMcp.Bridge` | CAD 侧编排器——九步流水线（解析→token→四闸→分流→执行→过滤回执）、批量编排、主线程执行（net8.0，无 CAD 引用） | `CommandDispatcher`, `BatchExecutor`, `MainThreadExecutor`, `NsMapper`(68 行红线) |
 | `shells/gcad-shared/` | 壳共享源码——三壳 Link 复用，**源码零分叉**（身份由程序集名推导） | `App`, `CadOps`, `CadOpProxy`, `CommandCompletionDriver` |
 | `shells/gcad23/gcad2425/gcad26` | 浩辰插件壳——`IExtensionApplication` 入口、真实事务；2023 走 `GCAD_2023_LEGACY`（gmdb/gmap 旧世系），2024+ 走 Gssoft.Gscad.*（GcDbMgd 三件套），2026 走 net8 | `App`（六步初始化/Terminate） |
-| `tests/CadMcp.Tests` | 337 个自动化测试（契约/流水线/批量/调度/守卫） | xUnit |
+| `tests/CadMcp.Tests` | 380 个自动化测试（契约/流水线/批量/调度/守卫） | xUnit |
 
 ## 线程与调度（浩辰单通道——与 acad 双通道的本质差异）
 
@@ -85,7 +85,7 @@ shells/gcad-shared         — 壳共享源码（Link 复用，三壳零分叉�
 shells/gcad23              — 浩辰 2023 壳（net48，GrxCAD.* 旧世系，GCAD_2023_LEGACY）
 shells/gcad2425            — 浩辰 2024/2025 壳（net48，GcDbMgd 三件套，一壳双版本）
 shells/gcad26              — 浩辰 2026 壳（net8.0-windows）
-tests/CadMcp.Tests         — xUnit 套件（337 测试）
+tests/CadMcp.Tests         — xUnit 套件（380 测试）
 ```
 
 浩辰 SDK 路径在 `Directory.Build.props` 集中定义，编译期引用 `Private=false`

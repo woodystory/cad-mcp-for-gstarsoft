@@ -18,6 +18,7 @@ public static class TimeoutTable
         or "read_xrecord" or "search_text" or "extract_device_list" or "read_dwg_offline"
         or "measure_distance" or "intersect_with" or "point_in_poly" or "zoom_extents"
         or "zoom_window" or "zoom_to_entity" or "highlight_entities"
+        or "get_block_usage_stats"                       // v1.1 Track1.2：全表一次扫描（大图秒级，5s 足够）
             => CmdClass.Read,                                  // C 族=读（5s）
         _ => CmdClass.Edit,                                    // B 族其余=编辑（30s）
     };

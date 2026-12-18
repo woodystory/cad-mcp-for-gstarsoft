@@ -141,6 +141,7 @@ public static class ParamSchemas
         ["zoom_extents"] = new() { Required = new() },
         ["zoom_window"] = new() { Required = new() { ["p1"] = "object", ["p2"] = "object" } },
         ["zoom_to_entity"] = new() { Required = new() { ["handle"] = "string" } },
+        ["get_block_usage_stats"] = new() { Required = new() },   // v1.1 Track1.2 增量：块引用计数表（无参全表）
 
         // B 族（22）——写入，参数面按方法表
         ["select_by_filter"] = new() { Required = new() { ["filter"] = "object" } },
@@ -176,6 +177,7 @@ public static class ParamSchemas
         ["modify_text"] = new() { Required = new() { ["handle"] = "string", ["text"] = "string" } },
         ["copy_entity"] = new() { Required = new() { ["handle"] = "string", ["base"] = "object", ["target"] = "object" } },
         ["move_entity"] = new() { Required = new() { ["handle"] = "string", ["base"] = "object", ["target"] = "object" } },
+        ["delete_block_definition"] = new() { Required = new() { ["block_name"] = "string" } },   // v1.1 Track1.2 增量：删块定义（写门禁）
         ["set_entity_visibility"] = new() { Required = new() { ["handles"] = "array", ["visible"] = "boolean" } },
         ["batch_execute"] = new() { Required = new() { ["ops"] = "array" } },
         ["resume_batch"] = new() { Required = new() { ["batch_id"] = "string", ["decision"] = "string" } },

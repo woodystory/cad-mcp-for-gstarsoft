@@ -1,6 +1,6 @@
 ﻿namespace CadMcp.Shared.Contract;
 
-/// <summary>SDP §7.1.4⑦ / 契约⑤ — 42 条工具↔命令硬编码映射表（单一事实源——Bridge/Server 双侧消费）</summary>
+/// <summary>SDP §7.1.4⑦ / 契约⑤ — 58 条工具↔命令硬编码映射表（单一事实源——Bridge/Server 双侧消费）</summary>
 public static class ToolCommandRegistry
 {
     public static readonly IReadOnlyDictionary<string, string> All = new Dictionary<string, string>
@@ -26,7 +26,8 @@ public static class ToolCommandRegistry
         ["gcad_zoom_extents"] = "zoom_extents",
         ["gcad_zoom_window"] = "zoom_window",
         ["gcad_zoom_to_entity"] = "zoom_to_entity",
-        // B 族 22
+        ["gcad_get_block_usage_stats"] = "get_block_usage_stats",   // v1.1 Track1.2 增量：块引用计数表（支腿1 审核轴）
+        // B 族 37
         ["gcad_select_by_filter"] = "select_by_filter",
         ["gcad_create_line"] = "create_line",
         ["gcad_create_circle"] = "create_circle",
@@ -63,5 +64,6 @@ public static class ToolCommandRegistry
         ["gcad_modify_text"] = "modify_text",
         ["gcad_copy_entity"] = "copy_entity",
         ["gcad_move_entity"] = "move_entity",
+        ["gcad_delete_block_definition"] = "delete_block_definition",   // v1.1 Track1.2 增量：删块定义（写门禁三重安全）
     };
 }

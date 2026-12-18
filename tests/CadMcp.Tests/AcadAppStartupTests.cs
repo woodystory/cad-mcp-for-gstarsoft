@@ -15,16 +15,17 @@ public class AcadAppStartupTests
         Assert.StartsWith("step1", app.Steps[0]);
         Assert.StartsWith("step2", app.Steps[1]);
         Assert.StartsWith("step3", app.Steps[2]);
-        Assert.StartsWith("step4-commands:56", app.Steps[3]);   // 52 命令反射+batch_execute 编排
+        Assert.StartsWith("step4-commands:58", app.Steps[3]);   // 52 命令反射+batch_execute 编排
         Assert.StartsWith("step5", app.Steps[4]);
         Assert.StartsWith("step6", app.Steps[5]);
     }
 
     [Fact]
-    public void BuildCommandTable_Finds_56_Commands()
+    public void BuildCommandTable_Finds_58_Commands()
     {
         // 52 命令池 + batch_execute 编排占位（M3.1-D1——薄桥校验/分流用）——M5-#33 十条新增
+        // v1.1 Track1.2：+get_block_usage_stats +delete_block_definition（BlockUsageCommands 反射池）
         var app = new AcadApp();
-        Assert.Equal(56, app.BuildCommandTable());
+        Assert.Equal(58, app.BuildCommandTable());
     }
 }

@@ -66,6 +66,8 @@ public class SdpRegistryAlignmentTests
         "gcad_modify_text",
         "gcad_copy_entity",
         "gcad_move_entity",
+        "gcad_get_block_usage_stats",       // v1.1 Track1.2 增量（SDP §7.3.2 本体回填挂 1.2.5 登记步）
+        "gcad_delete_block_definition",     // v1.1 Track1.2 增量（同上）
     ];
 
     [Fact]

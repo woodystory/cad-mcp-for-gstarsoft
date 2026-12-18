@@ -21,12 +21,14 @@ public class SchemaValidatorTests
             "create_ellipse","create_hatch","create_text","create_dimension","create_block","insert_block",
             "block_intersect","set_layer_props","modify_entity","write_xdata","add_group","delete_group",
             "create_dwg","create_dwg2","set_entity_visibility","resume_batch",
+            "get_block_usage_stats","delete_block_definition",   // v1.1 Track1.2 增量
         };
         foreach (var cmd in expected)
             Assert.True(ParamSchemas.All.ContainsKey(cmd), $"缺 schema 注册：{cmd}");
         // 42 池 + batch_execute（M3.1 编排命令——薄桥校验用，非 LLM 工具池成员）
         // 53 池（43 + 批A/B 十条新命令——M5 #31/33）+ batch_execute 编排（M3.1——薄桥校验用）
-        Assert.Equal(56, ParamSchemas.All.Count);
+        // v1.1 Track1.2：58 池（+get_block_usage_stats +delete_block_definition）
+        Assert.Equal(58, ParamSchemas.All.Count);
     }
 
     [Fact]

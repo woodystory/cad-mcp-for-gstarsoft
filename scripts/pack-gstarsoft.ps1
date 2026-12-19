@@ -12,8 +12,10 @@ Set-Location $root   # publish 相对路径锚定仓库根（子进程 cwd 继�
 # 发布面包名自描述（acad 口径：cad-mcp-for-autocad-v{ver}-{stamp}-win-x64.zip）——
 # 包名即版本证词：下载页/校验记录/截图里包名直接回答"这是哪个版本"。
 # 改版本号或重打包时同步改这两处（#13 冻结闸门：server.json/manifest/connector-meta 三戳联动同一天改）。
-$PkgVersion = "1.0.0"
-$PkgStamp = "20261208d"
+# 本地真机测试包（Track 1.2 C1~C5 走查用）：1.1.0-test/20261219——不与已烧号 v1.0.0 混淆，测完即弃。
+# 正式发版仍走 Track 3.3（届时恢复正式戳）。发布即烧号纪律：测试戳永不 publish。
+$PkgVersion = "1.1.0-test"
+$PkgStamp = "20261219"
 $BuildId = "b8495501"        # 与 CadMcp.Shared/Provenance.cs 的 BuildTag 常量保持一致
 $staging = Join-Path $OutDir "cad-mcp-for-gstarsoft"
 $shells = @("gcad23", "gcad2425", "gcad26")
@@ -113,6 +115,8 @@ foreach ($dst in $distFiles.Keys) {
 #   ① docs/<lang>/MANUAL-INSTALL.md → 包内根级文件名（MANUAL-INSTALL[.zh-CN].md）
 #   ② 其余 docs/<lang>/X → GitHub 绝对 URL（ARCHITECTURE/TESTING/TRADEMARK-NOTES 不进包）
 #   ③ ../figures/install/ → figures/install/（MANUAL 从 docs/<lang>/ 扁平到根后，父级引用失效）
+#   ④ docs/figures/demo/ → figures/demo/（12-15 README 加 demo GIF 后首次打包——49b88a3 引入，
+#      原 ③ 规则不覆盖 demo 路径，守卫 ](docs/ 拦截；修法与 install 截图同构=拷进包+重写）
 $ghRepo = "https://github.com/woodystory/cad-mcp-for-gstarsoft"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 foreach ($f in @("README.md", "README.zh-CN.md", "MANUAL-INSTALL.md", "MANUAL-INSTALL.zh-CN.md")) {
@@ -124,6 +128,7 @@ foreach ($f in @("README.md", "README.zh-CN.md", "MANUAL-INSTALL.md", "MANUAL-IN
     $t = $t.Replace("docs/en/", "$ghRepo/blob/main/docs/en/")
     $t = $t.Replace("../../releases", "$ghRepo/releases")
     $t = $t.Replace("../figures/install/", "figures/install/")
+    $t = $t.Replace("docs/figures/demo/", "figures/demo/")
     if ($t -match '\.\./figures/') { throw "链接重写失败：$f 仍含 ../figures/ 引用（包内会 404）" }
     if ($t -match '\]\(docs/') { throw "链接重写失败：$f 仍含相对 docs/ 链接（包内无 docs 层）" }
     [System.IO.File]::WriteAllText($p, $t, $utf8NoBom)
@@ -131,6 +136,8 @@ foreach ($f in @("README.md", "README.zh-CN.md", "MANUAL-INSTALL.md", "MANUAL-IN
 
 # 三戳联动断言（#13 闸门）：manifest / connector-meta / server.json 的版本必须同 PkgVersion；
 # manifest.build 必须等于本次 PkgStamp（原实现只拷不写，旧包 manifest.build 停在 20261206，与包名戳不符）
+# 2026-12-19 扩展：server.json/connector-meta.json 从"只校验"改"先改写再校验"——测试戳（1.1.0-test）
+# 与真源固定版本（1.0.0）不同，不改写则断言必红；发布正式版时同样成立（真源永远滞后于新戳）。
 $mfPath = Join-Path $staging "manifest.json"
 $mf = [System.IO.File]::ReadAllText($mfPath, [System.Text.Encoding]::UTF8)
 $mf = [regex]::Replace($mf, '"version"\s*:\s*"[^"]+"', ('"version": "{0}"' -f $PkgVersion))
@@ -139,8 +146,11 @@ $mf = [regex]::Replace($mf, '"build"\s*:\s*"[^"]+"', ('"build": "{0}"' -f $PkgSt
 foreach ($jf in @("manifest.json", "connector-meta.json", "server.json")) {
     $jp = Join-Path $staging $jf
     if (-not (Test-Path $jp)) { continue }
-    $obj = [System.IO.File]::ReadAllText($jp, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-    if ($obj.version -ne $PkgVersion) { throw "版本戳不一致：$jf version=$($obj.version) ≠ $PkgVersion" }
+    $obj = [System.IO.File]::ReadAllText($jp, [System.Text.Encoding]::UTF8)
+    $obj = [regex]::Replace($obj, '"version"\s*:\s*"[^"]+"', ('"version": "{0}"' -f $PkgVersion))
+    [System.IO.File]::WriteAllText($jp, $obj, $utf8NoBom)
+    $chk = [System.IO.File]::ReadAllText($jp, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+    if ($chk.version -ne $PkgVersion) { throw "版本戳不一致：$jf version=$($chk.version) ≠ $PkgVersion" }
 }
 $mfObj = [System.IO.File]::ReadAllText($mfPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
 if ($mfObj.build -ne $PkgStamp) { throw "manifest.build=$($mfObj.build) ≠ PkgStamp=$PkgStamp" }
@@ -157,6 +167,14 @@ if (Test-Path $figSrc) {
 }
 if ($figCount -lt 20) { throw "figures 缺件：仅 $figCount 张 png（预期 24 张四宿主截图）——补齐后再打包" }
 Write-Host "figures/install: $figCount png 随包"
+# README demo GIF 随包分发（12-15 49b88a3 引入——链接重写后指向 figures/demo/，缺件=README 破图）
+$demoSrc = "$root/docs/figures/demo"
+if (Test-Path $demoSrc) {
+    $demoDst = Join-Path $staging "figures/demo"
+    New-Item -ItemType Directory -Force -Path $demoDst | Out-Null
+    Get-ChildItem "$demoSrc/*.gif" | Copy-Item -Destination $demoDst -Force
+    Write-Host "figures/demo: $((Get-ChildItem "$demoDst/*.gif").Count) gif 随包"
+}
 # SKILL 双位置（acad 口径：包顶层 SKILL.md 供人看/宿主扫描；skills/<name>/SKILL.md 供技能装载器识别）
 $skillSrc = "$root/skills/cad-mcp-for-gstarsoft/SKILL.md"
 if (-not (Test-Path $skillSrc)) { throw "分发层缺件：skills/cad-mcp-for-gstarsoft/SKILL.md" }

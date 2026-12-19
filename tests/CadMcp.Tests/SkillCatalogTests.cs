@@ -2,6 +2,7 @@ using CadMcp.Server.Config;
 using CadMcp.Server.Host;
 using CadMcp.Server.Skills;
 using CadMcp.Server.Tools;
+using Microsoft.Extensions.AI;
 using Xunit;
 
 namespace CadMcp.Tests;
@@ -142,14 +143,70 @@ public class SkillCatalogTests : IDisposable
         Assert.Contains(toolong.Warnings, w => w.Contains("正文超限") && w.Contains("201"));
     }
 
-    // ── 锁 6：BuildAll 工具面计数（机制工具随包发）——58 原子 + skill_list = 59（commit 2 后 60） ──
+    // ── 锁 6：BuildAll 工具面计数（两机制工具随包发）——58 原子 + skill_list + skill_read = 60 ──
     [Fact]
-    public void Factory_Tool_Surface_59_After_Skill_List()
+    public void Factory_Tool_Surface_60_Two_Skill_Tools()
     {
         var cfg = new DwgMcpConfig { DiscoveryDir = Path.Combine(_root, "discovery") };
         var tools = McpToolFactory.BuildAll(cfg).ToList();
-        Assert.Equal(59, tools.Count);
+        Assert.Equal(60, tools.Count);
         Assert.Contains(tools, t => t.ProtocolTool.Name == "skill_list");
+        Assert.Contains(tools, t => t.ProtocolTool.Name == "skill_read");
+    }
+
+    // ── 锁 7（skill_read）：命中返回全文 + 元字段（frontmatter + 正文原文） ──
+    [Fact]
+    public async Task Read_Returns_Full_Content_On_Hit()
+    {
+        WriteSkill(_preset, "readme-skill", "0.3.0", "读取目标技能");
+        var read = new SkillReadAIFunction(MakeCatalog());
+
+        var r = await read.InvokeAsync(new AIFunctionArguments { ["name"] = "readme-skill" }) as Dictionary<string, object>;
+        Assert.NotNull(r);
+        Assert.Equal(true, r!["ok"]);
+        Assert.Equal("readme-skill", r["name"]);
+        Assert.Equal("0.3.0", r["version"]);
+        var content = Assert.IsType<string>(r["content"]);
+        Assert.Contains("name: readme-skill", content);       // frontmatter 在
+        Assert.Contains("## 工具配方", content);               // 正文在（WriteSkill 通用正文）
+        Assert.Contains("## 规则条目", content);
+    }
+
+    // ── 锁 8（skill_read）：未命中 → SKILL_NOT_FOUND + recovery 指引 skill_list ──
+    [Fact]
+    public async Task Read_Not_Found_Error_Recovery()
+    {
+        var read = new SkillReadAIFunction(MakeCatalog());
+        var r = await read.InvokeAsync(new AIFunctionArguments { ["name"] = "no-such-skill" }) as Dictionary<string, object>;
+        Assert.NotNull(r);
+        Assert.Equal(false, r!["ok"]);
+        var err = Assert.IsType<Dictionary<string, object>>(r["error"]);
+        Assert.Equal("SKILL_NOT_FOUND", err["code"]);
+        Assert.Contains("skill_list", (string)err["recovery"]);
+    }
+
+    // ── 锁 9（skill_read）：缺 name 参数 → MISSING_NAME ──
+    [Fact]
+    public async Task Read_Missing_Name_Error()
+    {
+        var read = new SkillReadAIFunction(MakeCatalog());
+        var r = await read.InvokeAsync(new AIFunctionArguments()) as Dictionary<string, object>;
+        Assert.NotNull(r);
+        Assert.Equal(false, r!["ok"]);
+        var err = Assert.IsType<Dictionary<string, object>>(r["error"]);
+        Assert.Equal("MISSING_NAME", err["code"]);
+    }
+
+    // ── 锁 10（skill_read）：name 匹配大小写不敏感（OrdinalIgnoreCase——与 catalog 同口径） ──
+    [Fact]
+    public async Task Read_Case_Insensitive_Match()
+    {
+        WriteSkill(_preset, "cadx-case-demo", "0.1.0", "大小写演示");
+        var read = new SkillReadAIFunction(MakeCatalog());
+        var r = await read.InvokeAsync(new AIFunctionArguments { ["name"] = "CADX-CASE-DEMO" }) as Dictionary<string, object>;
+        Assert.NotNull(r);
+        Assert.Equal(true, r!["ok"]);
+        Assert.Equal("cadx-case-demo", r["name"]);
     }
 
     private static void WriteSkill(string root, string name, string version, string desc)
@@ -163,7 +220,14 @@ public class SkillCatalogTests : IDisposable
             $"description: {desc}",
             $"version: {version}",
             "---",
-            "正文",
+            "## 工具配方",
+            "（示例配方）",
+            "",
+            "## 规则条目",
+            "（示例规则）",
+            "",
+            "## 输出格式",
+            "（示例格式）",
         ]);
     }
 }

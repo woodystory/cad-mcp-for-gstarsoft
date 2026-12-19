@@ -152,6 +152,12 @@ public static class CadOps
         CadMcp.Bridge.Transport.LoopLog.Write("CadOps: 构造 Line");
 
         var line = new Line(new Point3d(x1, y1, 0), new Point3d(x2, y2, 0));
+        // v1.1 走查补齐（2026-12-19）：layer 可选参数——与 create_line3d 对齐（L2 分布测试曾被迫绕 3D 变体）
+        if (p.TryGetValue("layer", out var lv))
+        {
+            var layerName = lv is System.Text.Json.JsonElement jeL ? jeL.GetString() : lv?.ToString();
+            if (!string.IsNullOrWhiteSpace(layerName)) line.Layer = layerName;
+        }
         CadMcp.Bridge.Transport.LoopLog.Write("CadOps: BlockTable");
         var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
         CadMcp.Bridge.Transport.LoopLog.Write("CadOps: ModelSpace");

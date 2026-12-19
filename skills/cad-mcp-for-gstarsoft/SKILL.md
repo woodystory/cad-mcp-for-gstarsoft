@@ -49,6 +49,7 @@ version: 1.0.0
 
 - **C 族（只读）20 条**：随时可调，无副作用
 - **B 族（写入）36 条**：修改图纸或建立选择集；**首次写命令会被 `TARGET_UNCONFIRMED` 拦截**，先调一次 `gcad_health` 解锁并建立会话绑定
+- **回执计数口径**：写命令回执 `_target.entity_count` = **操作前**指纹（防写错图的绑定戳）；操作后实况用 `gcad_get_doc_info`——勿把写回执计数当"写之后"的数量
 
 > 注：`gcad_select_by_filter`、`gcad_block_intersect` 在运行时归 B 族（会动选择集/需绑定），`gcad_intersect_with` 归 C 族——两者语义相近但门不同，按报错改用另一条即可。
 

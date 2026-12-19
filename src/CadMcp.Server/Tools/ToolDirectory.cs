@@ -60,7 +60,7 @@ public static class ToolDirectory
         ["batch_execute"] = "浩辰 批量执行（真事务+三选项+删除式回退）——ops 为对象数组 [{cmd:'create_line', params:{...}}, ...]，每项含 cmd 与 params 两个键；ops 也可含只读命令（query_entities/get_entity/list_* 等）做批量读取，只读项不产生实体变更、不参与回滚",
         ["resume_batch"] = "浩辰 暂停批量的用户决策恢复：decision = rollback | stop | skip",
         ["select_by_filter"] = "浩辰 按条件选择实体（建立选择集）",
-        ["create_line"] = "浩辰 画线（p1/p2 点对象）上屏+handle 返回",
+        ["create_line"] = "浩辰 画线（p1/p2 点对象，可选 layer 指定图层）上屏+handle 返回",
         ["create_line3d"] = "浩辰 画三维线段（两个三维点）",
         ["create_circle"] = "浩辰 画圆（圆心+半径）",
         ["create_3dface"] = "浩辰 创建三维面（3 或 4 个角点）",

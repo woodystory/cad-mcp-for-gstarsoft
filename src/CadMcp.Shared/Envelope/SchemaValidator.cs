@@ -145,7 +145,7 @@ public static class ParamSchemas
 
         // B 族（22）——写入，参数面按方法表
         ["select_by_filter"] = new() { Required = new() { ["filter"] = "object" } },
-        ["create_line"] = new() { Required = new() { ["p1"] = "object", ["p2"] = "object" } },
+        ["create_line"] = new() { Required = new() { ["p1"] = "object", ["p2"] = "object" }, Optional = { ["layer"] = "string" } },
         ["create_circle"] = new() { Required = new() { ["center"] = "object", ["radius"] = "number" } },
         ["create_3dface"] = new() { Required = new() { ["p1"] = "object", ["p2"] = "object", ["p3"] = "object" }, Optional = { ["p4"] = "object", ["layer"] = "string" } },   // v1.1 增量：三维面
         ["create_line3d"] = new() { Required = new() { ["p1"] = "object", ["p2"] = "object" }, Optional = { ["layer"] = "string" } },   // v1.1 增量：真三维线段

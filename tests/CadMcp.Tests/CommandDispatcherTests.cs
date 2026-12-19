@@ -124,6 +124,28 @@ public class CommandDispatcherTests
         Assert.Contains("未实现", resp.Error?.Message ?? "");
     }
 
+    // ── U2（v1.1 Track1.2 L2 补测）：写门禁 preflight 回归锁——delete_block_definition 无 target 必拒 ──
+    // 价值：Revalidate 是本轮 C3 新接的线，无此锁则重构碰掉时 380 照绿、门禁静默失效（D1 的单测镜像）
+    [Fact]
+    public void U2_DeleteBlockDefinition_Without_Target_Rejected()
+    {
+        var d = NewDispatcher();
+        var frame = """{"id":"r10","cmd":"delete_block_definition","auth_token":"tok-correct","params":{"block_name":"junk_block"}}""";
+        var resp = d.Dispatch(frame);
+        Assert.Equal("TARGET_UNCONFIRMED", resp.Error!.Code);
+    }
+
+    [Fact]
+    public void U2_DeleteBlockDefinition_With_Target_Passes_Preflight()
+    {
+        var d = NewDispatcher();
+        // 带 target（pid=当前测试进程——活性校验可过）→ preflight 放行，进 Handler NotImpl 占位
+        var frame = """{"id":"r11","cmd":"delete_block_definition","auth_token":"tok-correct","params":{"block_name":"junk_block"},"target":{"protocol":1,"pid":__PID__,"process_start_utc":"2026-01-01T00:00:00Z","document_id":"d"}}""";
+        frame = frame.Replace("__PID__", Environment.ProcessId.ToString());
+        var resp = d.Dispatch(frame);
+        Assert.Contains("未实现", resp.Error?.Message ?? "");
+    }
+
     // ── ⑩ 隐私过滤占位（Sanitize 直通——M2.3 补完整规则）──
     [Fact]
     public void Sanitize_Passes_Through_In_M14()

@@ -31,6 +31,28 @@ public class SchemaValidatorTests
         Assert.Equal(58, ParamSchemas.All.Count);
     }
 
+    // ── U1（v1.1 Track1.2 L2 补测）：新命令 schema 定向断言——四闸闸4 漏配回归锁 ──
+    [Fact]
+    public void U1_New_Commands_Schema_Contract()
+    {
+        // delete_block_definition：block_name 必填——缺参必须校验不过（闸4 拦截）
+        var schema = ParamSchemas.All["delete_block_definition"];
+        Assert.True(schema.Required.ContainsKey("block_name"));
+        // 空参数 → 短路"params 缺失"；有 params 缺字段 → 逐字段报 block_name（两条校验路径都锁）
+        var empty = SchemaValidator.Validate(new Dictionary<string, object>(), schema);
+        Assert.False(empty.IsValid);
+        var missing = SchemaValidator.Validate(new Dictionary<string, object> { ["other"] = "x" }, schema);
+        Assert.False(missing.IsValid);
+        Assert.Contains(missing.Reasons, r => r.Contains("block_name"));
+        // 合法参数过校验
+        var valid = SchemaValidator.Validate(new Dictionary<string, object> { ["block_name"] = "test_block" }, schema);
+        Assert.True(valid.IsValid);
+        // get_block_usage_stats：无参 schema——空参数通过
+        var statsSchema = ParamSchemas.All["get_block_usage_stats"];
+        Assert.Empty(statsSchema.Required);
+        Assert.True(SchemaValidator.Validate(new Dictionary<string, object>(), statsSchema).IsValid);
+    }
+
     [Fact]
     public void CreateLine_Valid_Params_Pass()
     {

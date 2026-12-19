@@ -14,6 +14,16 @@ public class TimeoutTableTests
         Assert.Equal(5000, TimeoutTable.TimeoutMs("zoom_extents"));
     }
 
+    // ── U4（v1.1 Track1.2 L2 补测）：新命令超时分类——漏配静默落默认分支回归锁 ──
+    [Fact]
+    public void U4_New_Commands_Timeout_Classification()
+    {
+        Assert.Equal(CmdClass.Read, TimeoutTable.ClassOf("get_block_usage_stats"));
+        Assert.Equal(5000, TimeoutTable.TimeoutMs("get_block_usage_stats"));
+        Assert.Equal(CmdClass.Edit, TimeoutTable.ClassOf("delete_block_definition"));
+        Assert.Equal(30000, TimeoutTable.TimeoutMs("delete_block_definition"));
+    }
+
     [Fact]
     public void Edit_Class_30s()
     {

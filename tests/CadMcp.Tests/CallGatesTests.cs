@@ -23,6 +23,17 @@ public class CallGatesTests
         Assert.Equal(GateVerdict.Pass, CallGates.Check("gcad_query_entities", ReadOnlyCfg));
     }
 
+    // ── U3（v1.1 Track1.2 L2 补测）：新命令族判定——只读闸穿透回归锁 ──
+    [Fact]
+    public void U3_New_Commands_Family_Gate_Verdicts()
+    {
+        // delete_block_definition=B 族写门禁——只读模式必拒（若误归 C 族则安全闸穿透）
+        Assert.Equal(GateVerdict.PolicyReadOnly, CallGates.Check("gcad_delete_block_definition", ReadOnlyCfg));
+        Assert.Equal(GateVerdict.Pass, CallGates.Check("gcad_delete_block_definition", WriteCfg));
+        // get_block_usage_stats=C 族只读——只读模式放行
+        Assert.Equal(GateVerdict.Pass, CallGates.Check("gcad_get_block_usage_stats", ReadOnlyCfg));
+    }
+
     [Fact]
     public void Write_Tool_In_Write_Mode_Passes()
     {

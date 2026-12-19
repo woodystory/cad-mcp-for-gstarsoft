@@ -1128,10 +1128,15 @@ private static object ListTextStyles(Dictionary<string, object> p)
             ltr.Color = CadColor.FromColorIndex(ColorMethod.ByAci, (short)((System.Text.Json.JsonElement)col).GetInt16());
             changed["color"] = "set";
         }
-        if (p.TryGetValue("frozen", out var fr))
+        // v1.1 走查缺陷①修（2026-12-19）：schema 暴露 visible、代码只认 frozen——三处脱节冻结不可达。
+        // 修复走"代码适配 schema"（契约零改动）：visible=false → 冻结（描述语义），frozen 直传仍兼容（真源语义优先）
+        bool? vis = null;
+        if (p.TryGetValue("visible", out var vs)) vis = ((System.Text.Json.JsonElement)vs).GetBoolean();
+        if (p.TryGetValue("frozen", out var fr)) vis = !((System.Text.Json.JsonElement)fr).GetBoolean();
+        if (vis.HasValue)
         {
-            ltr.IsFrozen = ((System.Text.Json.JsonElement)fr).GetBoolean();
-            changed["frozen"] = ltr.IsFrozen;
+            ltr.IsFrozen = !vis.Value;
+            changed["visible"] = vis.Value;   // 回执按调用方参数键名报告
         }
         return new Dictionary<string, object> { ["layer"] = name, ["changed"] = changed };
     }

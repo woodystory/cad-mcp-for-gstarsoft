@@ -146,6 +146,25 @@ public class CommandDispatcherTests
         Assert.Contains("未实现", resp.Error?.Message ?? "");
     }
 
+    // ── U2 扩（v1.1 走查收口 2026-12-19）：erase_entity/delete_layer 纳入写门禁——无 target 必拒回归锁 ──
+    [Fact]
+    public void U2_EraseEntity_Without_Target_Rejected()
+    {
+        var d = NewDispatcher();
+        var frame = """{"id":"r12","cmd":"erase_entity","auth_token":"tok-correct","params":{"handle":"junk_handle"}}""";
+        var resp = d.Dispatch(frame);
+        Assert.Equal("TARGET_UNCONFIRMED", resp.Error!.Code);
+    }
+
+    [Fact]
+    public void U2_DeleteLayer_Without_Target_Rejected()
+    {
+        var d = NewDispatcher();
+        var frame = """{"id":"r13","cmd":"delete_layer","auth_token":"tok-correct","params":{"name":"junk_layer"}}""";
+        var resp = d.Dispatch(frame);
+        Assert.Equal("TARGET_UNCONFIRMED", resp.Error!.Code);
+    }
+
     // ── ⑩ 隐私过滤占位（Sanitize 直通——M2.3 补完整规则）──
     [Fact]
     public void Sanitize_Passes_Through_In_M14()

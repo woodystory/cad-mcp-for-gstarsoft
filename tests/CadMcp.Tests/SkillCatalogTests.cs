@@ -1,0 +1,169 @@
+using CadMcp.Server.Config;
+using CadMcp.Server.Host;
+using CadMcp.Server.Skills;
+using CadMcp.Server.Tools;
+using Xunit;
+
+namespace CadMcp.Tests;
+
+/// <summary>
+/// W1 skill 机制（Track 1.1 机制设计文档定案 8）——skill_list 双源扫描/解析/合并回归锁。
+/// 全部走 tmp 目录注入，零真机文件系统依赖；SkillCatalog 纯函数可单测。
+/// </summary>
+public class SkillCatalogTests : IDisposable
+{
+    private readonly string _root;
+    private readonly string _preset;
+    private readonly string _user;
+
+    public SkillCatalogTests()
+    {
+        _root = Path.Combine(Path.GetTempPath(), "cadmcp-skill-tests", Guid.NewGuid().ToString("N"));
+        _preset = Path.Combine(_root, "preset");
+        _user = Path.Combine(_root, "user");
+        Directory.CreateDirectory(_preset);
+        Directory.CreateDirectory(_user);
+    }
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, recursive: true); } catch { /* tmp 清理失败不阻塞 */ }
+    }
+
+    private SkillCatalog MakeCatalog() => new(_preset, _user);
+
+    // ── 锁 1：单行 frontmatter 三字段解析 ──
+    [Fact]
+    public void Parse_Single_Line_Frontmatter()
+    {
+        var f = Path.Combine(_preset, "a", "SKILL.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+        File.WriteAllLines(f,
+        [
+            "---",
+            "name: cadx-demo-a",
+            "description: 单行描述文本",
+            "version: 0.1.0",
+            "---",
+            "",
+            "## 工具配方",
+            "正文第一行",
+        ]);
+
+        var listing = MakeCatalog().List();
+        var e = Assert.Single(listing.Entries);
+        Assert.Equal("cadx-demo-a", e.Name);
+        Assert.Equal("0.1.0", e.Version);
+        Assert.Equal("单行描述文本", e.Description);
+        Assert.Equal("预置", e.Source);
+        Assert.Empty(e.Warnings);
+    }
+
+    // ── 锁 2：description 的 > 折叠多行形态（真 YAML——1.1 质检 A 定案）拼接为单串 ──
+    [Fact]
+    public void Parse_Folded_Description()
+    {
+        var f = Path.Combine(_user, "b.md");   // 散置兼容形态
+        File.WriteAllLines(f,
+        [
+            "---",
+            "name: cadx-demo-b",
+            "description: >",
+            "  发图前审核瘦身：清点零引用块与空图层，出三列体检报表，清理须人工逐条确认。",
+            "  当用户提到图纸审核、发图前检查、图纸瘦身、清理图纸时使用。",
+            "  只读统计与经确认的删除；不做图层改名、不动标注内容。",
+            "version: 0.1.0",
+            "---",
+            "正文",
+        ]);
+
+        var listing = MakeCatalog().List();
+        var e = Assert.Single(listing.Entries);
+        Assert.Equal("cadx-demo-b", e.Name);
+        // YAML > 折叠标量语义：换行折叠为单个空格——AI 消费侧按自然语言理解，空格无碍
+        Assert.Equal(
+            "发图前审核瘦身：清点零引用块与空图层，出三列体检报表，清理须人工逐条确认。 " +
+            "当用户提到图纸审核、发图前检查、图纸瘦身、清理图纸时使用。 " +
+            "只读统计与经确认的删除；不做图层改名、不动标注内容。",
+            e.Description);
+        Assert.Equal("用户", e.Source);
+        Assert.Empty(e.Warnings);
+    }
+
+    // ── 锁 3：双源全量合并 + 来源字段标注 ──
+    [Fact]
+    public void List_Merges_Both_Sources_With_Source_Tag()
+    {
+        WriteSkill(_preset, "preset-skill", "0.1.0", "预置描述");
+        WriteSkill(_user, "user-skill", "0.2.0", "用户描述");
+
+        var listing = MakeCatalog().List();
+        Assert.Equal(2, listing.Entries.Count);
+        Assert.Contains(listing.Entries, e => e.Name == "preset-skill" && e.Source == "预置");
+        Assert.Contains(listing.Entries, e => e.Name == "user-skill" && e.Source == "用户");
+    }
+
+    // ── 锁 4：同 name 冲突——用户区胜出并标注（§3.3 显式覆盖语义），预置条目不再单列 ──
+    [Fact]
+    public void List_User_Wins_On_Name_Conflict()
+    {
+        WriteSkill(_preset, "conflicted", "1.0.0", "预置版描述");
+        WriteSkill(_user, "conflicted", "9.9.9", "用户覆盖版描述");
+
+        var listing = MakeCatalog().List();
+        var e = Assert.Single(listing.Entries);
+        Assert.Equal("用户（覆盖预置）", e.Source);
+        Assert.Equal("9.9.9", e.Version);
+        Assert.Equal("用户覆盖版描述", e.Description);
+    }
+
+    // ── 锁 5：格式缺陷显式可见（§3.4）——缺字段警告 + name 缺失 stem 兜底 + 正文超限 ──
+    [Fact]
+    public void List_Missing_Fields_And_Overlong_Body_Warn()
+    {
+        // 缺 name/version（description 在位）——name 以目录名兜底
+        var f1 = Path.Combine(_preset, "noname", "SKILL.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(f1)!);
+        File.WriteAllLines(f1, ["---", "description: 有描述缺名字", "---", "正文"]);
+
+        // 正文超 200 行
+        var body = Enumerable.Range(1, 201).Select(i => $"第{i}行").ToArray();
+        var f2 = Path.Combine(_user, "toolong.md");
+        File.WriteAllLines(f2, ["---", "name: cadx-toolong", "description: 超长正文", "version: 0.1.0", "---", .. body]);
+
+        var listing = MakeCatalog().List();
+        Assert.Equal(2, listing.Entries.Count);
+
+        var noname = listing.Entries.Single(e => e.Name == "noname");
+        Assert.Contains(noname.Warnings, w => w.Contains("缺 name"));
+        Assert.Contains(noname.Warnings, w => w.Contains("缺 version"));
+
+        var toolong = listing.Entries.Single(e => e.Name == "cadx-toolong");
+        Assert.Contains(toolong.Warnings, w => w.Contains("正文超限") && w.Contains("201"));
+    }
+
+    // ── 锁 6：BuildAll 工具面计数（机制工具随包发）——58 原子 + skill_list = 59（commit 2 后 60） ──
+    [Fact]
+    public void Factory_Tool_Surface_59_After_Skill_List()
+    {
+        var cfg = new DwgMcpConfig { DiscoveryDir = Path.Combine(_root, "discovery") };
+        var tools = McpToolFactory.BuildAll(cfg).ToList();
+        Assert.Equal(59, tools.Count);
+        Assert.Contains(tools, t => t.ProtocolTool.Name == "skill_list");
+    }
+
+    private static void WriteSkill(string root, string name, string version, string desc)
+    {
+        var dir = Path.Combine(root, name);
+        Directory.CreateDirectory(dir);
+        File.WriteAllLines(Path.Combine(dir, "SKILL.md"),
+        [
+            "---",
+            $"name: {name}",
+            $"description: {desc}",
+            $"version: {version}",
+            "---",
+            "正文",
+        ]);
+    }
+}

@@ -2,6 +2,7 @@
 using CadMcp.Server.Discovery;
 using CadMcp.Server.Client;
 using CadMcp.Server.Orchestration;
+using CadMcp.Server.Skills;
 using CadMcp.Server.Tools;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Server;
@@ -39,5 +40,11 @@ public static class McpToolFactory
         foreach (var e in entries)
             yield return ModelContextProtocol.Server.McpServerTool.Create(
                 new BridgeAIFunction(e, cfg, senderFactory));
+
+        // W1 skill 机制（Track 1.1 定案 8）——机制工具随包发，工具面 58→59/60：
+        // 纯文件读双源目录，不进 ToolCommandRegistry/ParamSchemas（薄桥命令契约池），
+        // 不走 LoggedCall/CallGates（零权限面，CAD 离线可用）。58 基准口径不变（原子工具面）。
+        yield return ModelContextProtocol.Server.McpServerTool.Create(
+            new SkillListAIFunction(SkillCatalog.CreateDefault()));
     }
 }

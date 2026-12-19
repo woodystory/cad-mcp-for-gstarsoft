@@ -76,7 +76,7 @@ public static class ToolDirectory
         ["block_intersect"] = "浩辰 块范围命中判定（intersect_with 同义；本命令归写族需绑定）",
         ["set_block_attr"] = "浩辰 按标签设置块属性值",
         ["create_layer"] = "浩辰 新建图层（已存在则报错）",
-        ["delete_layer"] = "浩辰 删除空图层（被引用则报错）",
+        ["delete_layer"] = "浩辰 删除空图层——引用检查=模型空间+全部布局（与 list_layers entity_count 同口径），有实体引用必拒并回执具体计数",
         ["set_layer_props"] = "浩辰 修改图层属性（颜色/冻结）",
         ["modify_entity"] = "浩辰 修改实体属性（图层/颜色）",
         ["modify_text"] = "浩辰 修改 DBText/MText 文字内容",

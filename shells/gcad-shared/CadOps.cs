@@ -1479,7 +1479,10 @@ private static object ListTextStyles(Dictionary<string, object> p)
             return new Dictionary<string, object> { ["name"] = name, ["created"] = true, ["color"] = color };
         }
 
-        /// <summary>M5 批B-1 删除图层（空层才可删——有实体引用时报错）</summary>
+        /// <summary>M5 批B-1 删除图层（空层才可删——有实体引用时报错）
+        /// v1.1 Track1.2 C5（2026-12-19，用户批方案 a）：复核口径对齐——模型空间→模型空间+全部布局
+        /// （与 list_layers entity_count 同口径）；顺修既有隐患：e.Layer==name 大小写敏感漏检
+        /// （lt.Has 不敏感可过存在检查、引用检查漏检直接删有实体层）→ 统一 OrdinalIgnoreCase。</summary>
         private static object DeleteLayer(Dictionary<string, object> p)
         {
             var tr = GssoftApp.DocumentManager.MdiActiveDocument!.Database.TransactionManager.TopTransaction ?? throw new InvalidOperationException("无活动事务");
@@ -1488,16 +1491,34 @@ private static object ListTextStyles(Dictionary<string, object> p)
             var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
             if (!lt.Has(name)) throw new InvalidOperationException($"层 {name} 不存在");
             if (name == "0") throw new InvalidOperationException("图层 0 不可删除");
+            // 引用复核（C5：全布局口径+不敏感比较——先计数再判定，拒绝消息带具体数字）
+            var used = CountLayerRefs(tr, db, name);
+            if (used > 0) throw new InvalidOperationException($"层 {name} 仍有 {used} 处实体引用（模型空间+全部布局口径）——不可删除（先清空或移动实体）");
             var ltr = (LayerTableRecord)tr.GetObject(lt[name], OpenMode.ForWrite);
-            var ltId = ltr.Id;
-            // 有实体引用检查（遍历模型空间 block table record）
-            var bt2 = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
-            var ms = (BlockTableRecord)tr.GetObject(bt2["*Model_Space"], OpenMode.ForRead);
-            var used = ms.OfType<Entity>().Any(e => e.Layer == name);   // M5-#33 修：Cast→OfType（ProxyObject 非 Entity——InvalidCast）
-            if (used) throw new InvalidOperationException($"层 {name} 仍有实体引用——不可删除（先清空或移动实体）");
             ltr.UpgradeOpen();
             ltr.Erase();
             return new Dictionary<string, object> { ["name"] = name, ["deleted"] = true };
+        }
+
+        /// <summary>C5（v1.1 Track1.2）：图层引用计数——模型空间+全部布局全量实体按层比对（OrdinalIgnoreCase）；
+        /// 与 list_layers entity_count / get_block_usage_stats 计数口径一致——审核报表说零就真的零。
+        /// M5-#33 教训保持：OfType<Entity> 不用 Cast（ProxyObject 非 Entity——InvalidCast）。</summary>
+        private static int CountLayerRefs(Transaction tr, Database db, string layerName)
+        {
+            var count = 0;
+            var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            foreach (ObjectId btrId in bt)
+            {
+                var host = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
+                if (!host.IsLayout) continue;   // 口径=模型空间+全部布局（与 list_layers perLayer 同面）
+                foreach (ObjectId entId in host)
+                {
+                    if (tr.GetObject(entId, OpenMode.ForRead) is Entity ent
+                        && ent.Layer.Equals(layerName, StringComparison.OrdinalIgnoreCase))
+                        count++;
+                }
+            }
+            return count;
         }
 
         /// <summary>v1.1 Track1.2（2026-12-18）：删除块定义（B 族写门禁三重安全）——支腿1"清理瘦身"删步执行工具。

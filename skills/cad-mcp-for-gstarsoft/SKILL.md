@@ -47,8 +47,8 @@ version: 1.0.0
 
 ## 工具分类与调用规则
 
-- **C 族（只读）20 条**：随时可调，无副作用
-- **B 族（写入）36 条**：修改图纸或建立选择集；**首次写命令会被 `TARGET_UNCONFIRMED` 拦截**，先调一次 `gcad_health` 解锁并建立会话绑定
+- **C 族（只读）21 条**：随时可调，无副作用
+- **B 族（写入）37 条**：修改图纸或建立选择集；**首次写命令会被 `TARGET_UNCONFIRMED` 拦截**，先调一次 `gcad_health` 解锁并建立会话绑定
 - **回执计数口径**：写命令回执 `_target.entity_count` = **操作前**指纹（防写错图的绑定戳）；操作后实况用 `gcad_get_doc_info`——勿把写回执计数当"写之后"的数量
 
 > 注：`gcad_select_by_filter`、`gcad_block_intersect` 在运行时归 B 族（会动选择集/需绑定），`gcad_intersect_with` 归 C 族——两者语义相近但门不同，按报错改用另一条即可。
@@ -77,8 +77,9 @@ version: 1.0.0
 | `gcad_zoom_extents` | 缩放到全图范围 |
 | `gcad_zoom_window` | 窗口缩放（两角点） |
 | `gcad_zoom_to_entity` | 缩放到单个实体 |
+| `gcad_get_block_usage_stats` | 全块引用计数表（`direct_refs`+`nested_refs` 双计数）——判定块可否安全删除 |
 
-## B 族写入工具（36 条）
+## B 族写入工具（37 条）
 
 | 工具 | 说明 |
 |------|------|
@@ -118,6 +119,9 @@ version: 1.0.0
 | `gcad_open_doc` | 打开文档并激活（成功后自动跟随刷新绑定） |
 | `gcad_save_doc` | 保存当前文档 |
 | `gcad_saveas_doc` | 另存为 |
+| `gcad_get_block_usage_stats` | （见 C 族表——同一工具） |
+| `gcad_delete_block_definition` | 按块名删除块定义——仍有引用必拒（自动复核） |
+| `gcad_purge_drawing` | 图纸白盒清理——删除未引用块定义+空图层；`dry_run` 默认 `true` 只出快照清单，确认后传 `false` 真执行 |
 
 ## 批量编排（batch_execute + resume_batch）
 
@@ -150,7 +154,7 @@ version: 1.0.0
 | `CONNECT_TIMEOUT` | 管道连接超时（5s）——未投递无副作用，可安全重试 |
 | `SERVER_BUSY` | 8 并发已满——稍后重试安全 |
 | `INVALID_PARAMS` | 参数非法——按 schema 修正（注意点类参数是 `{"x":…,"y":…}` 对象，不是 4 个独立数字） |
-| `UNKNOWN_COMMAND` | 命令名不存在——检查拼写（56 工具见上两表） |
+| `UNKNOWN_COMMAND` | 命令名不存在——检查拼写（58 工具见上两表） |
 | `POLICY_LISP_DENIED` | `run_lisp` 被安全策略硬拒——红线，不可绕过 |
 | `POLICY_SENDCODE_DISABLED` | `send_code` 恒关——用结构化工具替代 |
 

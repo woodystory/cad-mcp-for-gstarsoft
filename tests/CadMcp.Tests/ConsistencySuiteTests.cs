@@ -40,9 +40,9 @@ public class ConsistencySuiteTests
 
     // ===== 类 3：回归（151 全量——由 CI 入口跑，此处锚点）=====
     [Fact]
-    public void Class3_Registry_58_Present()
+    public void Class3_Registry_59_Present()
     {
-        Assert.Equal(58, ToolCommandRegistry.All.Count);   // v1.1 Track1.2：56→58
+        Assert.Equal(59, ToolCommandRegistry.All.Count);   // v1.1 Track1.3：58→59（+purge_drawing）
     }
 
     // ===== 类 4：端到端锚点（D4Harness 真机——此处锚定组件齐备性）=====

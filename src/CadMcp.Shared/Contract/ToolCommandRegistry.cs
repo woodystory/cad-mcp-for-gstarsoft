@@ -65,5 +65,6 @@ public static class ToolCommandRegistry
         ["gcad_copy_entity"] = "copy_entity",
         ["gcad_move_entity"] = "move_entity",
         ["gcad_delete_block_definition"] = "delete_block_definition",   // v1.1 Track1.2 增量：删块定义（写门禁三重安全）
+        ["gcad_purge_drawing"] = "purge_drawing",   // v1.1 Track1.3 增量：白盒清理（未引用块+空层，dry_run 双态）
     };
 }

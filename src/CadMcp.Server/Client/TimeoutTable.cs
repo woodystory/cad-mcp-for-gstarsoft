@@ -13,6 +13,7 @@ public static class TimeoutTable
     public static CmdClass ClassOf(string bridgeCommand) => bridgeCommand switch
     {
         "resume_batch" => CmdClass.Batch,                     // 批量恢复（线性：op 数 × 200ms + 30s 基线）
+        "purge_drawing" => CmdClass.Batch,                    // v1.1 Track1.3：全表双符号表扫描+逐项复核删除（大图线性放大）
         "health" or "get_doc_info" or "list_layers" or "list_blocks" or "list_layouts"
         or "list_text_styles" or "query_entities" or "get_entity" or "read_xdata"
         or "read_xrecord" or "search_text" or "extract_device_list" or "read_dwg_offline"

@@ -22,13 +22,15 @@ public class SchemaValidatorTests
             "block_intersect","set_layer_props","modify_entity","write_xdata","add_group","delete_group",
             "create_dwg","create_dwg2","set_entity_visibility","resume_batch",
             "get_block_usage_stats","delete_block_definition",   // v1.1 Track1.2 增量
+            "purge_drawing",                                     // v1.1 Track1.3 增量：白盒清理
         };
         foreach (var cmd in expected)
             Assert.True(ParamSchemas.All.ContainsKey(cmd), $"缺 schema 注册：{cmd}");
         // 42 池 + batch_execute（M3.1 编排命令——薄桥校验用，非 LLM 工具池成员）
         // 53 池（43 + 批A/B 十条新命令——M5 #31/33）+ batch_execute 编排（M3.1——薄桥校验用）
         // v1.1 Track1.2：58 池（+get_block_usage_stats +delete_block_definition）
-        Assert.Equal(58, ParamSchemas.All.Count);
+        // v1.1 Track1.3：59 池（+purge_drawing）
+        Assert.Equal(59, ParamSchemas.All.Count);
     }
 
     // ── U1（v1.1 Track1.2 L2 补测）：新命令 schema 定向断言——四闸闸4 漏配回归锁 ──
@@ -51,6 +53,11 @@ public class SchemaValidatorTests
         var statsSchema = ParamSchemas.All["get_block_usage_stats"];
         Assert.Empty(statsSchema.Required);
         Assert.True(SchemaValidator.Validate(new Dictionary<string, object>(), statsSchema).IsValid);
+        // purge_drawing（v1.1 Track1.3）：无必填参——空参数通过（dry_run 默认 true 语义在壳侧）
+        var purgeSchema = ParamSchemas.All["purge_drawing"];
+        Assert.Empty(purgeSchema.Required);
+        Assert.True(SchemaValidator.Validate(new Dictionary<string, object>(), purgeSchema).IsValid);
+        Assert.True(SchemaValidator.Validate(new Dictionary<string, object> { ["dry_run"] = true }, purgeSchema).IsValid);
     }
 
     [Fact]

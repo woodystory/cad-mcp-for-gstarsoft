@@ -71,6 +71,7 @@ public static class CadOps
             "create_layer" => CreateLayer(p),
             "delete_layer" => DeleteLayer(p),
             "delete_block_definition" => DeleteBlockDefinition(p),   // v1.1 Track1.2 增量：删块定义（写门禁三重安全）
+            "purge_drawing" => PurgeDrawing(p),   // v1.1 Track1.3 增量：白盒清理（未引用块+空层，dry_run 双态）
             "save_doc" => SaveDoc(p),
             "saveas_doc" => SaveAsDoc(p),
             "open_doc" => OpenDoc(p),
@@ -1555,6 +1556,101 @@ private static object ListTextStyles(Dictionary<string, object> p)
             btr.UpgradeOpen();
             btr.Erase();
             return new Dictionary<string, object> { ["block_name"] = name, ["deleted"] = true, ["note"] = "块定义已删除——CAD UNDO 可回退" };
+        }
+
+        /// <summary>v1.1 Track1.3（2026-12-21）：图纸白盒清理（B 族写门禁）——支腿1"清理瘦身"批量执行工具。
+        /// 双符号表：①未引用块定义（CountBlockRefs/CountNestedRefs 双零——与 get_block_usage_stats/
+        /// delete_block_definition 同口径，排除 * 匿名块与布局块）②空图层（CountLayerRefs 零引用——
+        /// 与 delete_layer 同口径，保护层 0）。dry_run 默认 true：快照清单先行零副作用，人确认后
+        /// dry_run=false 再执行；execute 复用 delete_block_definition/delete_layer 同款删除路径
+        /// （先复核再删——复核逻辑不信任首扫结果，两遍扫描防窗口期漂移）。
+        /// 拒绝路径全 throw（直通分支 catch → EXECUTION_ERROR）；删除后 CAD UNDO 可回退。</summary>
+        private static object PurgeDrawing(Dictionary<string, object> p)
+        {
+            var dryRun = true;   // 默认 true——快照先行，人确认后再执行（B-17 安全默认值口径）
+            if (p.TryGetValue("dry_run", out var dr) && ((System.Text.Json.JsonElement)dr).ValueKind == System.Text.Json.JsonValueKind.False)
+                dryRun = false;
+            var doc = GssoftApp.DocumentManager.MdiActiveDocument ?? throw new InvalidOperationException("无活动文档");
+            var db = doc.Database;
+            var tr = db.TransactionManager.TopTransaction ?? throw new InvalidOperationException("无活动事务");
+            var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+
+            // ① 扫描：未引用块定义（复用 get_block_usage_stats 双计数口径——排除匿名块+布局块）
+            var purgeBlocks = new List<string>();
+            foreach (ObjectId id in bt)
+            {
+                var btr = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (btr.Name.StartsWith("*") || btr.IsLayout) continue;
+                if (CountBlockRefs(tr, db, btr.Name) == 0 && CountNestedRefs(tr, db, btr.Name) == 0)
+                    purgeBlocks.Add(btr.Name);
+            }
+            // ② 扫描：空图层（CountLayerRefs 零引用口径——层 0 恒保护；* 前缀不可删同 delete_layer 语义）
+            var purgeLayers = new List<string>();
+            foreach (ObjectId id in lt)
+            {
+                var ltr = (LayerTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (ltr.IsErased || ltr.Name == "0" || ltr.Name.StartsWith("*")) continue;
+                if (CountLayerRefs(tr, db, ltr.Name) == 0)
+                    purgeLayers.Add(ltr.Name);
+            }
+
+            if (dryRun)
+            {
+                return new Dictionary<string, object>
+                {
+                    ["dry_run"] = true,
+                    ["purge_blocks"] = purgeBlocks,
+                    ["purge_layers"] = purgeLayers,
+                    ["block_count"] = purgeBlocks.Count,
+                    ["layer_count"] = purgeLayers.Count,
+                    ["note"] = "快照清单（零副作用）——确认后 dry_run=false 执行；删除后 CAD UNDO 可回退",
+                };
+            }
+
+            // ③ 执行：块定义逐个删除（复核双零——不信任首扫；先删块引用计数再失效防漂移）
+            var deletedBlocks = new List<string>();
+            var failedBlocks = new List<string>();
+            foreach (var name in purgeBlocks)
+            {
+                try
+                {
+                    if (CountBlockRefs(tr, db, name) > 0 || CountNestedRefs(tr, db, name) > 0)
+                    { failedBlocks.Add(name); continue; }   // 窗口期新增引用——跳过不删（保守侧）
+                    var btr = (BlockTableRecord)tr.GetObject(bt[name], OpenMode.ForWrite);
+                    btr.UpgradeOpen();
+                    btr.Erase();
+                    deletedBlocks.Add(name);
+                }
+                catch { failedBlocks.Add(name); }
+            }
+            // ④ 执行：空图层逐个删除（复核零引用——先块后层：删块后其嵌套实体随之消失，层复核更准）
+            var deletedLayers = new List<string>();
+            var failedLayers = new List<string>();
+            foreach (var name in purgeLayers)
+            {
+                try
+                {
+                    if (CountLayerRefs(tr, db, name) > 0)
+                    { failedLayers.Add(name); continue; }   // 删块后引用仍非零（自证首扫过期）——跳过
+                    var ltr = (LayerTableRecord)tr.GetObject(lt[name], OpenMode.ForWrite);
+                    ltr.UpgradeOpen();
+                    ltr.Erase();
+                    deletedLayers.Add(name);
+                }
+                catch { failedLayers.Add(name); }
+            }
+            return new Dictionary<string, object>
+            {
+                ["dry_run"] = false,
+                ["deleted_blocks"] = deletedBlocks,
+                ["deleted_layers"] = deletedLayers,
+                ["skipped_blocks"] = failedBlocks,
+                ["skipped_layers"] = failedLayers,
+                ["block_count"] = deletedBlocks.Count,
+                ["layer_count"] = deletedLayers.Count,
+                ["note"] = $"清理完成：{deletedBlocks.Count} 块定义 + {deletedLayers.Count} 空图层已删——CAD UNDO 可回退",
+            };
         }
 
         /// <summary>M5 批A-3 保存当前文档</summary>

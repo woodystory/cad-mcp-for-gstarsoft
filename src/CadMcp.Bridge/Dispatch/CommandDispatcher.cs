@@ -497,12 +497,14 @@ public sealed class CommandDispatcher
         // M1.4 最小实现：写命令必须带 target（写前验证纪律——DOCUMENT_UNCONFIRMED 语义前置）
         // v1.1 Track1.2：+delete_block_definition（B 族写门禁——无 target 不早拒则门禁失效）
         // v1.1 走查收口（2026-12-19 20:27 用户批复）：erase_entity/delete_layer 正式纳入——C3 审查撤回项落地（写门禁缺口清零）
+        // v1.1 Track1.3：+purge_drawing（白盒清理批量删除——dry_run 快照也是写面操作，门禁同构）
         var isWrite = ParamSchemas.All.TryGetValue(req.Cmd, out var schema) && schema.Required.Count > 0
                       && req.Cmd.StartsWith("create") || req.Cmd == "modify_entity" || req.Cmd == "write_xdata"
                       || req.Cmd == "set_layer_props" || req.Cmd == "add_group" || req.Cmd == "delete_group"
                       || req.Cmd == "insert_block" || req.Cmd == "set_entity_visibility" || req.Cmd == "resume_batch"
                       || req.Cmd == "delete_block_definition"
-                      || req.Cmd == "erase_entity" || req.Cmd == "delete_layer";
+                      || req.Cmd == "erase_entity" || req.Cmd == "delete_layer"
+                      || req.Cmd == "purge_drawing";
         if (isWrite && req.Target is null)
             return false;
         // 第 1 轮 A3 修复：写命令 target.pid 活性校验（PID 不存在=TARGET_LOST——防幽灵 PID 写入）

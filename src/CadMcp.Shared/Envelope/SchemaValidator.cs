@@ -178,6 +178,7 @@ public static class ParamSchemas
         ["copy_entity"] = new() { Required = new() { ["handle"] = "string", ["base"] = "object", ["target"] = "object" } },
         ["move_entity"] = new() { Required = new() { ["handle"] = "string", ["base"] = "object", ["target"] = "object" } },
         ["delete_block_definition"] = new() { Required = new() { ["block_name"] = "string" } },   // v1.1 Track1.2 增量：删块定义（写门禁）
+        ["purge_drawing"] = new() { Required = new(), Optional = { ["dry_run"] = "boolean" } },   // v1.1 Track1.3 增量：白盒清理（dry_run 默认 true——快照先行）
         ["set_entity_visibility"] = new() { Required = new() { ["handles"] = "array", ["visible"] = "boolean" } },
         ["batch_execute"] = new() { Required = new() { ["ops"] = "array" } },
         ["resume_batch"] = new() { Required = new() { ["batch_id"] = "string", ["decision"] = "string" } },

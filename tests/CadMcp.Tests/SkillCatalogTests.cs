@@ -143,13 +143,13 @@ public class SkillCatalogTests : IDisposable
         Assert.Contains(toolong.Warnings, w => w.Contains("正文超限") && w.Contains("201"));
     }
 
-    // ── 锁 6：BuildAll 工具面计数（两机制工具随包发）——58 原子 + skill_list + skill_read = 60 ──
+    // ── 锁 6：BuildAll 工具面计数（两机制工具随包发）——59 原子 + skill_list + skill_read = 61 ──
     [Fact]
-    public void Factory_Tool_Surface_60_Two_Skill_Tools()
+    public void Factory_Tool_Surface_61_Two_Skill_Tools()
     {
         var cfg = new DwgMcpConfig { DiscoveryDir = Path.Combine(_root, "discovery") };
         var tools = McpToolFactory.BuildAll(cfg).ToList();
-        Assert.Equal(60, tools.Count);
+        Assert.Equal(61, tools.Count);
         Assert.Contains(tools, t => t.ProtocolTool.Name == "skill_list");
         Assert.Contains(tools, t => t.ProtocolTool.Name == "skill_read");
     }

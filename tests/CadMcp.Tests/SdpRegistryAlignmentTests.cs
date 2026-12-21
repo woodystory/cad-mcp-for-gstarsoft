@@ -6,12 +6,13 @@ namespace CadMcp.Tests;
 /// <summary>一致性测试②扩展（2026-11-20 用户确认）：三方对照——SDP 命令表（设计）↔ ToolCommandRegistry（单一事实源）↔ Bridge Handler（实现）
 /// 设计文档变更忘改代码 → 此测试红。基准更新规则：改 SDP 命令表时同步更新此处名单并在 commit 注明。
 /// 节号勘误（2026-12-20）：原注释"§7.3.2"为 acad SDP 早期结构编号（12-08 G 类断链发现项）——gcad 现行落点 =
-/// SDP §4.4-F 命令表 + §4.6-C 方法表 + §8.1.0 计数登记表（权威值=池 58）。</summary>
+/// SDP §4.4-F 命令表 + §4.6-C 方法表 + §8.1.0 计数登记表（权威值=池 59，v1.1 Track1.3 +purge_drawing）。</summary>
 public class SdpRegistryAlignmentTests
 {
-    /// <summary>基准：SDP 命令表工具名（2026-12-20 取——共 58 条；11-20 初版 44 条 → Track 1.2 池 58 对齐；
-    /// 增量史：v1.1 create_3dface+create_line3d（46）→ 56 池定稿 → Track 1.2 get_block_usage_stats+delete_block_definition（58）；
-    /// 机制工具 skill_list/skill_read 为 M 族独立载体不进本基准（tools/list 可见 60））</summary>
+    /// <summary>基准：SDP 命令表工具名（2026-12-21 取——共 59 条；11-20 初版 44 条 → Track 1.2 池 58 对齐 → Track 1.3 池 59；
+    /// 增量史：v1.1 create_3dface+create_line3d（46）→ 56 池定稿 → Track 1.2 get_block_usage_stats+delete_block_definition（58）→
+    /// Track 1.3 purge_drawing（59）；
+    /// 机制工具 skill_list/skill_read 为 M 族独立载体不进本基准（tools/list 可见 61））</summary>
     private static readonly string[] SdpCommandTable =
     [
         "gcad_health",
@@ -72,6 +73,7 @@ public class SdpRegistryAlignmentTests
         "gcad_move_entity",
         "gcad_get_block_usage_stats",       // v1.1 Track1.2 增量（SDP 本体已回填 2026-12-20——1.2.5 登记步）
         "gcad_delete_block_definition",     // v1.1 Track1.2 增量（同上）
+        "gcad_purge_drawing",               // v1.1 Track1.3 增量（SDP 本体回填待 1.3 登记步）
     ];
 
     [Fact]

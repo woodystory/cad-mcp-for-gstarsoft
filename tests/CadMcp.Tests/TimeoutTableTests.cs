@@ -22,6 +22,9 @@ public class TimeoutTableTests
         Assert.Equal(5000, TimeoutTable.TimeoutMs("get_block_usage_stats"));
         Assert.Equal(CmdClass.Edit, TimeoutTable.ClassOf("delete_block_definition"));
         Assert.Equal(30000, TimeoutTable.TimeoutMs("delete_block_definition"));
+        // v1.1 Track1.3：purge_drawing 归 Batch（全表双符号表扫描+逐项复核删除——大图线性放大）
+        Assert.Equal(CmdClass.Batch, TimeoutTable.ClassOf("purge_drawing"));
+        Assert.Equal(30000 + 200, TimeoutTable.TimeoutMs("purge_drawing", 1));
     }
 
     [Fact]
@@ -51,7 +54,8 @@ public class TimeoutTableTests
         // 42 条全覆盖：每条都能归类（switch 穷尽——未知落 Edit 默认）
         var all = CadMcp.Shared.Contract.ToolCommandRegistry.All.Values;
         Assert.All(all, cmd => Assert.True(Enum.IsDefined(typeof(CmdClass), TimeoutTable.ClassOf(cmd))));
-        // resume_batch 是唯一 Batch
+        // resume_batch 与 purge_drawing（v1.1 Track1.3）归 Batch
         Assert.Equal(CmdClass.Batch, TimeoutTable.ClassOf("resume_batch"));
+        Assert.Equal(CmdClass.Batch, TimeoutTable.ClassOf("purge_drawing"));
     }
 }

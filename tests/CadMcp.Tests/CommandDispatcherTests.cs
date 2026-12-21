@@ -165,6 +165,29 @@ public class CommandDispatcherTests
         Assert.Equal("TARGET_UNCONFIRMED", resp.Error!.Code);
     }
 
+    // ── U2 扩（v1.1 Track1.3 2026-12-21）：purge_drawing 纳入写门禁——无 target 必拒回归锁 ──
+    // dry_run=true 快照也是写面操作（门禁同构）——不因"看起来只读"而豁免
+    [Fact]
+    public void U2_PurgeDrawing_Without_Target_Rejected()
+    {
+        var d = NewDispatcher();
+        var frame = """{"id":"r14","cmd":"purge_drawing","auth_token":"tok-correct","params":{"dry_run":true}}""";
+        var resp = d.Dispatch(frame);
+        Assert.Equal("TARGET_UNCONFIRMED", resp.Error!.Code);
+    }
+
+    [Fact]
+    public void U2_PurgeDrawing_With_Target_Passes_Preflight()
+    {
+        var d = NewDispatcher();
+        // 带 target（pid=当前测试进程——活性校验可过）→ preflight 放行，进直通分支分发
+        var frame = """{"id":"r15","cmd":"purge_drawing","auth_token":"tok-correct","params":{"dry_run":true},"target":{"protocol":1,"pid":__PID__,"process_start_utc":"2026-01-01T00:00:00Z","document_id":"d"}}""";
+        frame = frame.Replace("__PID__", Environment.ProcessId.ToString());
+        var resp = d.Dispatch(frame);
+        // 测试环境无 CAD ctx → NotImplementedException 占位错误（证明 preflight 未拦）
+        Assert.Contains("未实现", resp.Error?.Message ?? "");
+    }
+
     // ── ⑩ 隐私过滤占位（Sanitize 直通——M2.3 补完整规则）──
     [Fact]
     public void Sanitize_Passes_Through_In_M14()

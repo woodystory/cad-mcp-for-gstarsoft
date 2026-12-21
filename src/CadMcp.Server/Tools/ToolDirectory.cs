@@ -3,7 +3,7 @@ using CadMcp.Shared.Envelope;
 
 namespace CadMcp.Server.Tools;
 
-/// <summary>SDP §7.1.4③ — 58 工具目录条目（v1.1 增量 create_3dface / get_block_usage_stats / delete_block_definition）（M2.0-D4：注册表驱动——D2 接 SDK 时映射为 McpServerTool）</summary>
+/// <summary>SDP §7.1.4③ — 工具目录条目（v1.1 增量 create_3dface / get_block_usage_stats / delete_block_definition / purge_drawing）（M2.0-D4：注册表驱动——D2 接 SDK 时映射为 McpServerTool）</summary>
 public sealed class ToolDirectoryEntry
 {
     public required string Name { get; init; }           // gcad_xxx（宿主可见名）
@@ -26,6 +26,7 @@ public static class ToolDirectory
         "save_doc", "saveas_doc", "open_doc", "set_block_attr", "modify_text",
         "copy_entity", "move_entity",
         "delete_block_definition",   // v1.1 Track1.2 增量：删块定义（写门禁）
+        "purge_drawing",             // v1.1 Track1.3 增量：白盒清理（写门禁，dry_run 双态）
         "batch_execute",
     };
 
@@ -94,6 +95,7 @@ public static class ToolDirectory
         ["save_doc"] = "浩辰 保存当前文档",
         ["saveas_doc"] = "浩辰 另存为",
         ["delete_block_definition"] = "浩辰 按块名删除块定义（写门禁）——删除前自动复核引用计数，仍有引用（direct 或 nested 非零）必拒并回执具体计数；先调 get_block_usage_stats 确认双零再调用；删除后 CAD UNDO 可回退",
+        ["purge_drawing"] = "浩辰 图纸白盒清理——一次扫描未引用块定义+空图层双符号表并删除；dry_run 默认 true 只返回快照清单零副作用，确认清单后 dry_run=false 真执行（执行时逐项复核，窗口期新增引用自动跳过）；与 get_block_usage_stats 同口径（排除匿名块/布局块/层 0）；删除后 CAD UNDO 可回退",
     };
 
     public static IReadOnlyList<ToolDirectoryEntry> Build()
@@ -111,6 +113,6 @@ public static class ToolDirectory
             .ToList();
     }
 
-    /// <summary>tools/list 完整性（V2）：58 条可见</summary>
-    public static bool VerifyCount(out int actual) { actual = Build().Count; return actual == 58; }
+    /// <summary>tools/list 完整性（V2）：59 条可见</summary>
+    public static bool VerifyCount(out int actual) { actual = Build().Count; return actual == 59; }
 }

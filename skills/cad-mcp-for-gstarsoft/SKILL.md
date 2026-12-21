@@ -135,6 +135,8 @@ version: 1.0.0
 
 回执含 `paused_doc_id`（批所在图指纹）——**切图后 resume 会被 `DOCUMENT_CHANGED` 拒绝**（防误画到别的图），切回原图重发即可。
 
+**配方纪律（PU12 实测收口）**：`purge_drawing` 这类真删型写命令**不进 batch ops**——batch 直调不过写门禁，`dry_run=false` 无独立确认即真删；清理必须单发三步：`dry_run=true` 快照 → 人确认 → `dry_run=false` 执行。
+
 ## 错误码速查
 
 | 错误码 | 含义与处置 |

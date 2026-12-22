@@ -375,6 +375,8 @@ private static object GetBlockUsageStats(Dictionary<string, object> p)
     var db = doc.Database;
     var tr = db.TransactionManager.TopTransaction ?? throw new InvalidOperationException("无活动事务");
     var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+    // v1.1 热修（2026-12-22）：单遍引用索引 O(N)——原逐块双计数 O(N×M) 在千块图 30s 必超时
+    var idx = BuildRefIndex(tr, db);
     var stats = new List<Dictionary<string, object>>();
     foreach (ObjectId id in bt)
     {
@@ -383,8 +385,8 @@ private static object GetBlockUsageStats(Dictionary<string, object> p)
         stats.Add(new Dictionary<string, object>
         {
             ["block_name"] = btr.Name,
-            ["direct_refs"] = CountBlockRefs(tr, db, btr.Name),
-            ["nested_refs"] = CountNestedRefs(tr, db, btr.Name),
+            ["direct_refs"] = idx.direct.TryGetValue(btr.Name, out var d) ? d : 0,
+            ["nested_refs"] = idx.nested.TryGetValue(btr.Name, out var n) ? n : 0,
         });
     }
     return new Dictionary<string, object>
@@ -1584,14 +1586,24 @@ private static object ListTextStyles(Dictionary<string, object> p)
             var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
             var ecBefore = SafeModelSpaceCount(db);   // 五点④：前后 entity_count——验证"清理未伤实体"
 
+            // v1.1 热修（2026-12-22）：首扫走单遍引用索引 O(N)——替代逐块双计数 O(N×M)
+            //（原实现 1,260 块 ≈ 9,100 万次 GetObject → 30s EXECUTION_TIMEOUT → MainChannelDead 全通道污染）
+            var idx = BuildRefIndex(tr, db);
+            var directMap = idx.direct;
+            var nestedMap = idx.nested;
+            var layerMap = idx.layerRefs;
+            int D(string n) => directMap.TryGetValue(n, out var v) ? v : 0;
+            int Nn(string n) => nestedMap.TryGetValue(n, out var v) ? v : 0;
+            int L(string n) => layerMap.TryGetValue(n, out var v) ? v : 0;
+
             // ① 扫描：未引用块定义（复用 get_block_usage_stats 双计数口径——排除匿名块+布局块）
             var purgeBlocks = new List<string>();
-            var excludedBlockCount = 0;
+            var excludedBlockCount = idx.excludedBlockCount;
             foreach (ObjectId id in bt)
             {
                 var btr = (BlockTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                if (btr.Name.StartsWith("*") || btr.IsLayout) { excludedBlockCount++; continue; }
-                if (CountBlockRefs(tr, db, btr.Name) == 0 && CountNestedRefs(tr, db, btr.Name) == 0)
+                if (btr.Name.StartsWith("*") || btr.IsLayout) continue;
+                if (D(btr.Name) == 0 && Nn(btr.Name) == 0)
                     purgeBlocks.Add(btr.Name);
             }
             // ② 扫描：空图层（CountLayerRefs 零引用口径——层 0 恒保护同 delete_layer；Defpoints/
@@ -1608,7 +1620,7 @@ private static object ListTextStyles(Dictionary<string, object> p)
                 { excludedLayers.Add($"{ltr.Name}(Defpoints 语义保护层)"); continue; }
                 if (ltr.IsFrozen) { excludedLayers.Add($"{ltr.Name}(冻结层)"); continue; }
                 if (ltr.IsLocked) { excludedLayers.Add($"{ltr.Name}(锁定层)"); continue; }
-                if (CountLayerRefs(tr, db, ltr.Name) == 0)
+                if (L(ltr.Name) == 0)
                     purgeLayers.Add(ltr.Name);
             }
 
@@ -1699,6 +1711,60 @@ private static object ListTextStyles(Dictionary<string, object> p)
             var receipt = new Dictionary<string, object> { ["saved"] = true, ["path"] = doc.Name };
             if (savedOk) receipt["file_size"] = fi2.Length;
             return receipt;
+        }
+
+        /// <summary>v1.1 热修（2026-12-22）：单遍引用索引——O(N) 替代"逐块双计数"O(N×M)。
+        /// 病灶定量：1,260 块 × CountBlockRefs+CountNestedRefs（每次全量遍历 ~7.25 万实体）
+        /// ≈ 9,100 万次 GetObject → 主线程 30s 必超时 → MainChannelDead 污染全通道瘫。
+        /// 口径不变：direct=布局 BTR 顶层 INSERT 解引用比对；nested=用户块定义内部 INSERT
+        /// （宿主≠自身不计）；层引用=布局 BTR 全实体按层比对（OrdinalIgnoreCase）。
+        /// 与 CountBlockRefs/CountNestedRefs/CountLayerRefs 逐块调用严格同值（首次扫描快照语义）。</summary>
+        private static (Dictionary<string, int> direct, Dictionary<string, int> nested, Dictionary<string, int> layerRefs, int excludedBlockCount)
+        BuildRefIndex(Transaction tr, Database db)
+        {
+            var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            var direct = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var nested = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var layerRefs = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var excludedBlockCount = 0;
+            foreach (ObjectId btrId in bt)
+            {
+                var host = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
+                bool isLayout = host.IsLayout;
+                bool isUserBlock = !isLayout && !host.Name.StartsWith("*");
+                foreach (ObjectId entId in host)
+                {
+                    if (tr.GetObject(entId, OpenMode.ForRead) is not Entity ent) continue;
+                    // 层引用口径（C5）：布局 BTR 全实体按层比对
+                    if (isLayout)
+                    {
+                        if (layerRefs.TryGetValue(ent.Layer, out var lc)) layerRefs[ent.Layer] = lc + 1;
+                        else layerRefs[ent.Layer] = 1;
+                    }
+                    if (ent is not BlockReference br) continue;
+                    var targetName = (tr.GetObject(br.BlockTableRecord, OpenMode.ForRead) as BlockTableRecord)?.Name;
+                    if (string.IsNullOrEmpty(targetName)) continue;
+                    if (isLayout)
+                    {
+                        // direct 口径：布局顶层 INSERT 全计（宿主布局 BTR 不排除自身名）
+                        if (direct.TryGetValue(targetName, out var c)) direct[targetName] = c + 1;
+                        else direct[targetName] = 1;
+                    }
+                    else if (isUserBlock && !host.Name.Equals(targetName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // nested 口径：用户块定义内部 INSERT（自引用不计）
+                        if (nested.TryGetValue(targetName, out var nc)) nested[targetName] = nc + 1;
+                        else nested[targetName] = 1;
+                    }
+                }
+            }
+            // excludedBlockCount 口径对齐首扫：匿名块+布局块数量（第二次遍历纯计数零实体访问）
+            foreach (ObjectId btrId in bt)
+            {
+                var btr = (BlockTableRecord)tr.GetObject(btrId, OpenMode.ForRead);
+                if (btr.Name.StartsWith("*") || btr.IsLayout) excludedBlockCount++;
+            }
+            return (direct, nested, layerRefs, excludedBlockCount);
         }
 
         /// <summary>M5 批B-2 另存为</summary>

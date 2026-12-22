@@ -417,6 +417,11 @@ public sealed class CommandDispatcher
                     var resultDict = new Dictionary<string, object>();
                     foreach (var prop in doc.RootElement.EnumerateObject())
                         resultDict[prop.Name] = prop.Value.Clone();
+                    // v1.1 热修（2026-12-22）：代理成功即复位 MainChannelDead（自愈）——原设计置位后
+                    // 无任何复位路径，一次超时永久污染（health active_document=null 链）。
+                    // 超时多为"忙"而非"死"（重扫描占主线程）——任务完成后主线程照常调度。
+                    if (string.Equals(resultDict.TryGetValue("ok", out var okEl) ? okEl?.ToString() : null, "True", StringComparison.OrdinalIgnoreCase))
+                        CadOpContext.MainChannelDead = false;
                     if (resultDict.TryGetValue("_target", out var tVal))
                         targetStamp = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(tVal.ToString() ?? "{}");
                     resp = new McpResponse { Id = req.Id, Ok = true, Result = resultDict.TryGetValue("data", out var dVal) && dVal is Dictionary<string, object> dD ? dD : resultDict };
@@ -437,6 +442,9 @@ public sealed class CommandDispatcher
                 }
                 else
                 {
+                // v1.1 热修（2026-12-22）：O(N) 重命令（purge/stats 千块图扫描分钟级）超时提升 30s→300s——
+                // 防 EXECUTION_TIMEOUT 误判 + MainChannelDead 永久污染（本日 1,260 块图实证三连瘫）
+                var heavyTimeoutMs = (req.Cmd == "purge_drawing" || req.Cmd == "get_block_usage_stats") ? 300_000 : 30_000;
                 var result = _ctx.Executor.ExecuteOnMainThread<object>(() =>
                     _ctx.Invoker.Invoke<object>(
                         tx =>
@@ -446,7 +454,8 @@ public sealed class CommandDispatcher
                             return _ctx.CadOp(req.Cmd, req.Params ?? new Dictionary<string, object>());
                         },
                         _ctx.TxFactory,
-                        req.Target?.DocumentId));   // E-02 修：锁内复验带期望文档（target 携带则比对，未带=null 由 preflight 域管）
+                        req.Target?.DocumentId),
+                    heavyTimeoutMs);   // E-02 修：锁内复验带期望文档（target 携带则比对，未带=null 由 preflight 域管）
                 var dataResult = result is Dictionary<string, object> d ? d : new Dictionary<string, object> { ["raw"] = result };
                 resp = new McpResponse
                 {

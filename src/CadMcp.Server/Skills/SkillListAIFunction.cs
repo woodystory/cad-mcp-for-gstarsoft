@@ -14,7 +14,8 @@ public sealed class SkillListAIFunction : AIFunction
     private readonly SkillCatalog _catalog;
     public override string Name => "skill_list";
     public override string Description =>
-        "查看可用 CAD 技能清单（skill 机制）——当用户提到图纸审核、重命名、清理图纸等 CAD 任务时，" +
+        "查看可用 CAD 技能清单（skill 机制）——当用户提到图纸审核、发图前体检、图纸体检、发图前检查、" +
+        "重命名、编号重编、错别字校对、清理图纸等 CAD 任务时，" +
         "先调用此工具查看可用技能；返回各技能 name/version/description 全文（含触发话头），" +
         "命中后调 skill_read(name) 取全文按配方执行。实时读盘无缓存（改完即生效）：预置区（安装目录 skills\\）" +
         "+ 用户区（~/cad-mcp-skills/，可 env CADMCP_SKILL_DIR 改址）；同 name 用户区胜出（显式覆盖预置）。";
@@ -53,7 +54,8 @@ public sealed class SkillListAIFunction : AIFunction
                     ["preset"] = _catalog.PresetDir,
                     ["user"] = _catalog.UserDir,
                 },
-                ["usage"] = "命中任务或用户显式点名后，调 skill_read(name) 取全文按配方执行",
+                ["usage"] = "命中任务或用户显式点名后，调 skill_read(name) 取全文按配方执行。" +
+                            "本清单即本机 CAD skill 全集（双源已合并）——勿在 agent 技能目录、工作区或磁盘另行搜找 SKILL.md；清单外无隐藏技能。",
             };
             if (listing.CatalogWarnings.Count > 0)
                 receipt["catalog_warnings"] = listing.CatalogWarnings;

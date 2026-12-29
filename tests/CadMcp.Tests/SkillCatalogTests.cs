@@ -209,6 +209,33 @@ public class SkillCatalogTests : IDisposable
         Assert.Equal("cadx-case-demo", r["name"]);
     }
 
+    // ── 锁 11（skill_list，v1.0.1 B4）：Description 触发词覆盖教程触发句（"发图前体检"教训——
+    //    触发词不覆盖用户原话 → agent 不自发调 skill_list → 跑去磁盘搜 SKILL.md，2026-12-29 实证）──
+    [Fact]
+    public void List_Description_Covers_Trigger_Words()
+    {
+        var list = new SkillListAIFunction(MakeCatalog());
+        Assert.Contains("发图前体检", list.Description);
+        Assert.Contains("图纸体检", list.Description);
+        Assert.Contains("发图前检查", list.Description);
+        Assert.Contains("错别字校对", list.Description);
+    }
+
+    // ── 锁 12（skill_list，v1.0.1 B5）：回执 usage 防跑偏提示——清单即全集，勿另行搜找
+    //    （同一教训：agent 拿"用户级目录没有"当结论，双机制撞名未防）──
+    [Fact]
+    public async Task List_Usage_AntiWander_Hint()
+    {
+        WriteSkill(_preset, "cadx-usage-demo", "0.1.0", "防跑偏演示");
+        var list = new SkillListAIFunction(MakeCatalog());
+        var r = await list.InvokeAsync(new AIFunctionArguments()) as Dictionary<string, object>;
+        Assert.NotNull(r);
+        var usage = Assert.IsType<string>(r!["usage"]);
+        Assert.Contains("本清单即本机 CAD skill 全集", usage);
+        Assert.Contains("勿在 agent 技能目录、工作区或磁盘另行搜找", usage);
+        Assert.Contains("清单外无隐藏技能", usage);
+    }
+
     private static void WriteSkill(string root, string name, string version, string desc)
     {
         var dir = Path.Combine(root, name);

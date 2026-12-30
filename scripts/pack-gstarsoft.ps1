@@ -217,7 +217,9 @@ for ($i = 0; $i -le $dllBytes.Length - $btBytes.Length; $i++) {
 }
 if (-not $found) { throw "终验失败: server dll 缺 AssemblyMetadata BuildTag $BuildId（staging dll 与当前源码不同步？）" }
 Write-Host "build provenance: $BuildId 在位（server dll 元数据 blob）"
-$zipPath = Join-Path $OutDir ("cad-mcp-for-gstarsoft-v{0}-{1}-win-x64.zip" -f $PkgVersion, $PkgStamp)
+# zip 产名=固定名（12-30 woody 拍板两仓统一：与 acad 的 cad-mcp-for-autocad-win-x64.zip 同形态；
+# 12-12 定案原义=发布资产固定名+升级覆盖解压零改配置。带戳留档由发布流程复制到 dist/archive）
+$zipPath = Join-Path $OutDir "cad-mcp-for-gstarsoft-win-x64.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 # zip 根平铺形态（12-30 复核定案：与 v1.0.0/v1.0.2 已发布资产一致——顶级文件夹方案试产后废弃，
 # 14:58 woody 拍板回滚；Source code zip 顶级目录=GitHub 自动快照行为，非发布资产形态）

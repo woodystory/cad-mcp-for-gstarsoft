@@ -1,7 +1,7 @@
 ---
 name: cad-mcp-for-gstarsoft
 description: CAD-MCP 操作技能 - 通过自然语言驱动桌面版浩辰CAD（GstarCAD 2023/2024/2025/2026：查连接状态、查询图纸实体、绘图、批量编辑与回滚、设备清单提取）
-version: 1.0.0
+version: 1.1.0
 ---
 
 # CAD-MCP for 浩辰 CAD (GStarCAD) — Skill
@@ -13,11 +13,8 @@ version: 1.0.0
 ## 前置状态
 
 - **浩辰 CAD 2023/2024/2025/2026** 任一版本，已启动且打开了至少一张图纸（`Drawing1.dwg` 或已有图）
-- 两种运行时并存（安装器自动按版本部署，用户无需选择）：
-  - **2023/2024/2025** → 壳 `gcad23` / `gcad2425` 跑在 **.NET Framework 4.8**（浩辰自带，无需另装）
-  - **2026** → 壳 `gcad26` 跑在 **.NET 8**（浩辰 2026 安装器自带）；`CadMcp.Server.exe` 侧无脑要求 **.NET 8 Desktop Runtime**（`dotnet --list-runtimes` 可查）
-- 薄桥由连接器在 **server 首次启动**时自动部署（`%LOCALAPPDATA%\cad-mcp-gstarsoft\deploy\<shell>\`）+ 写注册表自启动键，失败时 `gcad_health` 回执会带 `bridge` 自检信息
-- **版本口径**：CAD 版本以 `gcad_health` 回执的 `acad_version` 字段为准（`2023`/`2024`/`2025`/`2026`）；`host` 字段固定为 `gstarsoft`（家族标识，用于和 AutoCAD 连接器并存时的甄别）
+- 两种运行时并存（安装器自动按版本部署，用户无需选择）：**2023/2024/2025** → 壳 `gcad23`/`gcad2425` 跑 .NET Framework 4.8（浩辰自带）；**2026** → 壳 `gcad26` 跑 .NET 8；`CadMcp.Server.exe` 要求 .NET 8 Desktop Runtime（`dotnet --list-runtimes` 可查）
+- 薄桥由连接器在 **server 首次启动**时自动部署（`%LOCALAPPDATA%\cad-mcp-gstarsoft\deploy\<shell>\`）+ 写注册表自启动键，失败时 `gcad_health` 回执会带 `bridge` 自检信息。版本口径：CAD 版本以 `gcad_health` 回执 `acad_version` 字段为准；`host` 字段固定 `gstarsoft`（家族甄别因子）
 
 ## 家族隔离与并存
 
@@ -28,8 +25,7 @@ version: 1.0.0
 | 管道前缀 | `cad-mcp-gstarsoft-<token>` | `cad-mcp-acad25-<token>` |
 | 自动加载方式 | 注册表 `Applications` 键（`MANAGED=1`，免信任提示） | bundle + `TRUSTEDPATHS`（SECURELOAD） |
 
-- 同机可**同时**安装 acad 与浩辰两个连接器，桥、管道、discovery 三层隔离，互不串连
-- `gcad_health` 的 `host` 字段是硬甄别因子：server 只认 `host=gstarsoft` 的发现文件，acad 的实例不会被误绑
+- 同机可**同时**安装 acad 与浩辰两个连接器，桥、管道、discovery 三层隔离；server 只认 `host=gstarsoft` 的发现文件，acad 实例不会被误绑
 - **同一 server 只注册一个连接器**。宿主里出现 `mcp__gstar__` / `mcp__gstarlianjieqi__` 等多个前缀 = 注册了两份，工具会重复注入，删掉多余的
 
 ## ⚠️ 批量调用限制（必读）
@@ -151,8 +147,7 @@ version: 1.0.0
 | `BATCH_ALREADY_RESOLVED` | 批已处理过——无需重发 |
 | `EXECUTION_ERROR` | 执行失败——已回滚，检查参数重试 |
 | `POLICY_READONLY` | 只读模式——需切换配置（`readOnlyPolicy=false`） |
-| `READ_TIMEOUT` | 宿主超时（120s）未收到响应——server 侧可能仍在执行，**勿盲目重发写命令**，先 `gcad_health` 查状态 |
-| `WRITE_TIMEOUT` | 写超时，投递状态未知——同上，先查后决 |
+| `READ_TIMEOUT` / `WRITE_TIMEOUT` | 宿主超时未收到响应/写投递状态未知——**勿盲目重发写命令**，先 `gcad_health` 查状态 |
 | `CONNECT_TIMEOUT` | 管道连接超时（5s）——未投递无副作用，可安全重试 |
 | `SERVER_BUSY` | 8 并发已满——稍后重试安全 |
 | `INVALID_PARAMS` | 参数非法——按 schema 修正（注意点类参数是 `{"x":…,"y":…}` 对象，不是 4 个独立数字） |
@@ -164,15 +159,7 @@ version: 1.0.0
 
 浩辰**没有** AutoCAD 的 `SECURELOAD` 受信任位置机制，走注册表 `Applications` 键自动加载。安装器写四腿键（按已安装版本各写一条，多版本并存互不覆盖）：
 
-```
-HKCU\Software\Gstarsoft\GstarCAD\R23\zh-CN\Applications\cad-mcp-gstarsoft
-HKCU\Software\Gstarsoft\GstarCAD\R24\zh-CN\Applications\cad-mcp-gstarsoft
-HKCU\Software\Gstarsoft\GstarCAD\R25\zh-CN\Applications\cad-mcp-gstarsoft
-HKCU\Software\Gstarsoft\GstarCAD\R26\zh-CN\Applications\cad-mcp-gstarsoft
-   LOADER      = <deploy>\<shell>\<shell>.dll   绝对路径
-   MANAGED     = 1 (DWORD)                      托管插件，免“是否加载”提示
-   DESCRIPTION = cad-mcp-for-gstarsoft AI bridge (<shell>)
-```
+四腿键形如 `HKCU\Software\Gstarsoft\GstarCAD\R<NN>\zh-CN\Applications\cad-mcp-gstarsoft`（R23~R26 各一条，互不覆盖），每键含 `LOADER=<deploy>\<shell>\<shell>.dll` + `MANAGED=1`（托管插件，免"是否加载"提示）+ `DESCRIPTION`。
 
 **顺序要求**：先启动宿主让 server 首次运行（部署 deploy + 写键），再启动浩辰。反了的话浩辰按旧键加载，测的是旧东西。
 
@@ -194,23 +181,14 @@ HKCU\Software\Gstarsoft\GstarCAD\R26\zh-CN\Applications\cad-mcp-gstarsoft
 
 判据简化：**能看到 `⑤ Initialize OK` = 依赖没问题；能看到 `⑥c` = 不是崩溃**（崩溃是日志直接截断，没有 ⑥ 系列）。
 
-查询命令（PowerShell）：
-
-```powershell
-$all = Get-Content "$env:LOCALAPPDATA\cad-mcp-diag\boot-gcad.log"
-foreach ($p in ($all | Select-String 'pid=(\d+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -Unique)) {
-  "===== pid=$p ====="; $all | Where-Object { $_ -match "pid=$p " } | Select-Object -Last 8
-}
-```
+查询：`Get-Content "$env:LOCALAPPDATA\cad-mcp-diag\boot-gcad.log" | Select-String "pid=<目标pid> " | Select-Object -Last 8`（按 pid 过滤看最后 8 行）。
 
 ## 已知问题与自愈路径（v1.0 实测）
 
 | 现象 | 根因 | 处置 |
 |---|---|---|
-| 2024/2025 一启动就闪退（2023 报错、2026 正常） | 历史缺陷 B-13/B-14：三壳共用扁平 deploy 目录，net8 版 `System.Text.Json.dll`(676,648) 覆盖 net48 版(644,888) | **v1.0.0 已修**：按壳隔离 `deploy\<shell>\`。旧版用户升级须**删 `deploy` 整目录**后重启宿主重建 |
-| 2023 报 `TypeInitializationException: JsonSerializer` | 历史缺陷 B-15：net48 无 `bindingRedirect` 通道，`Unsafe` 引 4.0.4.1 而目录 6.0.0.0 | **v1.0.0 已修**：ModuleInitializer 装配 AssemblyResolve 接管；日志出现 `⓪ r RESOLVED` 即生效 |
-| 桥在线、管道在，但 `gcad_health` 报 `TARGET_NOT_FOUND` | 历史缺陷 B-16：server 曾只认 env 推目录，env 缺失时扫到空目录 | **v1.0.0 已修**：家族根并集扫描 + `host` 硬甄别；无需手工填 env |
-| 同版本双开（两个 2023） | 单实例守卫：第二实例静默跳过不提供服务 | 多图请在同一实例内切换标签页 |
+| 历史缺陷 B-13/B-14/B-15/B-16（三壳扁平 deploy 串版本、net48 bindingRedirect、env 扫描空目录） | **v1.0.0 已修**（按壳隔离 deploy / AssemblyResolve 接管 / 家族根并集扫描）——旧版升级遇 2024/2025 闪退或 JsonSerializer 异常，**删 `deploy` 整目录**重启宿主重建 |
+| 同版本双开（两个 2023） | 单实例守卫：第二实例静默跳过不提供服务；多图请同一实例内切换标签页 |
 
 ## 安全边界
 

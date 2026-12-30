@@ -3,6 +3,16 @@
 CAD-MCP for GStarCAD 的所有显著变更。格式遵循
 [Keep a Changelog](https://keepachangelog.com/) 与 [Semantic Versioning](https://semver.org/)。英文版：[docs/en/CHANGELOG.md](../en/CHANGELOG.md)
 
+## [未发布]
+
+### 新增
+
+- **预置技能清单 +3**：`cadx-tag-renumber`（编号重编，v0.1.0）+ `cadx-drawing-audit`（发图前体检：全块引用双计数+空图层+自定义规则校审）+ `cadx-skill-smith`（元 skill：把你的规矩沉淀成新 skill 文件，五步起草-确认-落盘流程）——随安装包整目录分发（SKILL.md+scripts/），安装即用，`skill_list` 直接可见，配套教程见系列文章《CAD × AI 工作流》。自定义规则放 `~/cad-mcp-skills/`（升级永不覆盖，同名字以用户区为准）。
+
+### 变更
+
+- **连接器 SKILL.md 精简**至 200 行（≤200 行数闸入 pack，超限拒打包）
+
 ## [1.0.0] - 2026-12-08
 
 首次公开发布。

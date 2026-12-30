@@ -179,10 +179,27 @@ if (Test-Path $demoSrc) {
 $skillSrc = "$root/skills/cad-mcp-for-gstarsoft/SKILL.md"
 if (-not (Test-Path $skillSrc)) { throw "分发层缺件：skills/cad-mcp-for-gstarsoft/SKILL.md" }
 Copy-Item $skillSrc -Destination "$staging/SKILL.md" -Force
+# 连接器 SKILL 行数闸（acad D4 同构，v1.1.0 补齐 1.3 遗留）：>200 行=触发词稀释风险，打包即拒
+$skillLines = (Get-Content $skillSrc | Measure-Object -Line).Lines
+if ($skillLines -gt 200) { throw "SKILL.md $skillLines 行 >200 闸——先裁剪再打包（1.3 遗留收口）" }
+Write-Host "连接器 SKILL.md: $skillLines 行（≤200 闸通过）"
 $skillDst = Join-Path $staging "skills/cad-mcp-for-gstarsoft"
 New-Item -ItemType Directory -Force -Path $skillDst | Out-Null
 Copy-Item $skillSrc -Destination $skillDst -Force
-Write-Host "分发层就位：$($distFiles.Count) 文件 + SKILL.md（双位置）"
+# 预置技能清单（v1.1.0，12-30 定案）：三 skill 整目录随包分发——SKILL.md+scripts/ 同入，
+# 安装即用（用户原话："必须预置审图+编码重命名+元skill，保证用户安装即用"）。
+# 口径：cadx-drawing-audit（审图）/ cadx-tag-renumber（编号重编 v0.1.0，规则 6 不进预置区）/ cadx-skill-smith（元 skill v0.1.0）。
+$presetSkills = @("cadx-drawing-audit", "cadx-tag-renumber", "cadx-skill-smith")
+foreach ($ps in $presetSkills) {
+    $psSrc = "$root/skills/$ps"
+    if (-not (Test-Path "$psSrc/SKILL.md")) { throw "分发层缺件：skills/$ps/SKILL.md（预置技能清单未入位）" }
+    $psDst = Join-Path $staging "skills/$ps"
+    New-Item -ItemType Directory -Force -Path $psDst | Out-Null
+    Copy-Item "$psSrc/*" -Destination $psDst -Recurse -Force
+    $n = (Get-ChildItem $psDst -Recurse -File).Count
+    Write-Host "预置技能: $ps（$n 文件）"
+}
+Write-Host "分发层就位：$($distFiles.Count) 文件 + SKILL.md（双位置）+ 预置技能 $($presetSkills.Count) 件"
 
 Write-Host "=== 4. zip 打包 ==="
 # build provenance 终验：server dll 元数据 blob 须含 BuildTag（AssemblyMetadata，UTF-8）

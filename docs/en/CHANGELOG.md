@@ -4,6 +4,24 @@ All notable changes to CAD-MCP for GStarCAD are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 Chinese version (structural baseline): [docs/zh-CN/CHANGELOG.md](../zh-CN/CHANGELOG.md)
 
+## [Unreleased]
+
+### Added
+
+- **Preset skills +3**: `cadx-tag-renumber` (tag renumbering, v0.1.0) +
+  `cadx-drawing-audit` (pre-release drawing audit: block reference dual-counting +
+  empty layers + custom-rule review) + `cadx-skill-smith` (meta-skill: turns your
+  rules into a new skill file via a five-step draft-confirm-write flow) — shipped as
+  whole directories (SKILL.md + scripts/) with the installer, ready out of the box and
+  visible via `skill_list`. Tutorial series: "CAD × AI Workflow" articles. Put custom
+  rules in `~/cad-mcp-skills/` (never overwritten by upgrades; user dir wins on name
+  conflicts).
+
+### Changed
+
+- Connector `SKILL.md` trimmed to 200 lines (a <=200-line gate now lives in pack;
+  over-limit packing is rejected)
+
 ## [1.0.0] - 2026-12-08
 
 First public release.

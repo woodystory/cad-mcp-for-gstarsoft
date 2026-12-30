@@ -221,9 +221,17 @@ Write-Host "build provenance: $BuildId 在位（server dll 元数据 blob）"
 # 12-12 定案原义=发布资产固定名+升级覆盖解压零改配置。带戳留档由发布流程复制到 dist/archive）
 $zipPath = Join-Path $OutDir "cad-mcp-for-gstarsoft-win-x64.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-# zip 根平铺形态（12-30 复核定案：与 v1.0.0/v1.0.2 已发布资产一致——顶级文件夹方案试产后废弃，
-# 14:58 woody 拍板回滚；Source code zip 顶级目录=GitHub 自动快照行为，非发布资产形态）
-Compress-Archive -Path "$staging/*" -DestinationPath $zipPath -Force
+# v1.1.0 起长期形态（12-30 15:07 woody 终裁）：zip 内套顶级文件夹 cad-mcp-for-gstarsoft-win-x64/——
+# 大部分用户不用默认解压（7-Zip"解压到当前位置"/Expand-Archive 会撒一地）。此形态替代 11-28 平铺定案。
+# 代价自洽：MANUAL-INSTALL "<解压目录>\server\..." 语义不变（用户把顶级文件夹当解压目录即可）；
+# mcp.json 相对路径不变（cwd=顶级文件夹）；install -SourceDir 传顶级文件夹路径。
+$topFolder = "cad-mcp-for-gstarsoft-win-x64"
+$tempZipRoot = Join-Path $OutDir "_zip-stage"
+if (Test-Path $tempZipRoot) { Remove-Item $tempZipRoot -Recurse -Force }
+New-Item -ItemType Directory -Force -Path (Join-Path $tempZipRoot $topFolder) | Out-Null
+Copy-Item "$staging/*" (Join-Path $tempZipRoot $topFolder) -Recurse -Force
+Compress-Archive -Path "$tempZipRoot/$topFolder" -DestinationPath $zipPath -Force
+Remove-Item $tempZipRoot -Recurse -Force
 $zipInfo = Get-Item $zipPath
 $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash
 Write-Host "打包完成: $zipPath ($([math]::Round($zipInfo.Length/1MB, 2)) MB)"

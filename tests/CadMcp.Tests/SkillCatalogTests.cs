@@ -236,6 +236,91 @@ public class SkillCatalogTests : IDisposable
         Assert.Contains("清单外无隐藏技能", usage);
     }
 
+    // ── S 族（v1.0.1，2026-12-30）：skill 动态工具面——工具名=技能名进宿主索引 ──
+
+    // 锁 S1：有 skill → BuildSkillTools 产出同名工具且 Description 承载 frontmatter description
+    [Fact]
+    public async Task SkillTool_Registered_Per_Skill_With_Description()
+    {
+        WriteSkill(_preset, "cadx-s1-demo", "0.3.0", "直达工具演示");
+        var catalog = MakeCatalog();
+        var listing = catalog.List();
+        var tools = McpToolFactory.BuildSkillTools(catalog, listing.Entries,
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase)).ToList();
+        var t = Assert.Single(tools);
+        Assert.Equal("cadx-s1-demo", t.ProtocolTool.Name);
+        Assert.Contains("直达工具演示", t.ProtocolTool.Description);
+        Assert.Contains("无需先调 skill_list", t.ProtocolTool.Description);
+        var fn = new SkillToolAIFunction(MakeCatalog(), "cadx-s1-demo");
+        var r1 = await fn.InvokeAsync(new AIFunctionArguments()) as Dictionary<string, object>;
+        Assert.NotNull(r1);
+        Assert.Equal(true, r1!["ok"]);
+    }
+
+    // 锁 S2：空目录 → 零 S 工具（正常空态）
+    [Fact]
+    public void SkillTool_Empty_Catalog_Yields_None()
+    {
+        var tools = McpToolFactory.BuildSkillTools(MakeCatalog(), MakeCatalog().List().Entries,
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase)).ToList();
+        Assert.Empty(tools);
+    }
+
+    // 锁 S3：撞保留名跳过（skill_list/skill_read/原子工具名）
+    [Fact]
+    public void SkillTool_Name_Collision_Skipped()
+    {
+        WriteSkill(_preset, "skill_read", "0.1.0", "撞机制工具名");
+        WriteSkill(_preset, "gcad_health", "0.1.0", "撞原子工具名");
+        var catalog = MakeCatalog();
+        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "skill_read", "gcad_health" };
+        var tools = McpToolFactory.BuildSkillTools(catalog, catalog.List().Entries, reserved).ToList();
+        Assert.Empty(tools);
+    }
+
+    // 锁 S4：非法工具名跳过（MCP 名规则外字符）
+    [Fact]
+    public void SkillTool_Illegal_Name_Skipped()
+    {
+        WriteSkill(_preset, "bad name!", "0.1.0", "非法名");
+        var catalog = MakeCatalog();
+        var tools = McpToolFactory.BuildSkillTools(catalog, catalog.List().Entries,
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase)).ToList();
+        Assert.Empty(tools);
+    }
+
+    // 锁 S5：Invoke 回执 content=文件原文 + instruction 执行指令在位
+    [Fact]
+    public async Task SkillTool_Invoke_Returns_Full_Content()
+    {
+        WriteSkill(_preset, "cadx-s5-demo", "1.2.3", "回执全文演示");
+        var catalog = MakeCatalog();
+        var fn = new SkillToolAIFunction(catalog, "cadx-s5-demo");
+        var r = await fn.InvokeAsync(new AIFunctionArguments()) as Dictionary<string, object>;
+        Assert.NotNull(r);
+        Assert.Equal(true, r!["ok"]);
+        Assert.Equal("cadx-s5-demo", r["name"]);
+        Assert.Contains("## 工具配方", Assert.IsType<string>(r["content"]));
+        Assert.Contains("按其中工具配方逐步执行", Assert.IsType<string>(r["instruction"]));
+        Assert.Equal("1.2.3", r["version"]);
+    }
+
+    // 锁 S6：skill 被删后 Invoke → SKILL_NOT_FOUND 三段式（实时重扫语义）
+    [Fact]
+    public async Task SkillTool_Invoke_After_Deletion_SkillNotFound()
+    {
+        WriteSkill(_preset, "cadx-s6-doomed", "0.1.0", "待删演示");
+        var catalog = MakeCatalog();
+        var fn = new SkillToolAIFunction(catalog, "cadx-s6-doomed");
+        Directory.Delete(Path.Combine(_preset, "cadx-s6-doomed"), recursive: true);
+        var r = await fn.InvokeAsync(new AIFunctionArguments()) as Dictionary<string, object>;
+        Assert.NotNull(r);
+        Assert.Equal(false, r!["ok"]);
+        var err = Assert.IsType<Dictionary<string, object>>(r["error"]);
+        Assert.Equal("SKILL_NOT_FOUND", err["code"]);
+    }
+
     private static void WriteSkill(string root, string name, string version, string desc)
     {
         var dir = Path.Combine(root, name);

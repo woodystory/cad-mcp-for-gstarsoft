@@ -17,7 +17,8 @@ public sealed class SkillReadAIFunction : AIFunction
     public override string Description =>
         "读取指定 CAD 技能的 SKILL.md 全文——skill_list 命中任务后（或用户显式点名某技能名）调用；" +
         "返回 frontmatter（name/version/description）与正文全文（工具配方/规则条目/输出格式三段式），" +
-        "按文件内工具配方逐步执行。name 以 skill_list 返回的清单为准（大小写不敏感）。";
+        "按文件内工具配方逐步执行。name 以 skill_list 返回的清单为准（大小写不敏感）。" +
+        "同名动态工具已在工具面时优先调同名工具；本工具保留作清单兜底与显式点名。";
 
     public override JsonElement JsonSchema { get; } = JsonSerializer.Deserialize<JsonElement>(
         """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false}""");
@@ -32,7 +33,7 @@ public sealed class SkillReadAIFunction : AIFunction
             // ① 取参——缺失/空 → 错误回执（三段式，与既有工具口径一致）
             if (!arguments.TryGetValue("name", out var nameObj) || nameObj is null ||
                 nameObj.ToString() is not { } name || name.Trim().Length == 0)
-                return Error("MISSING_NAME", "缺少必填参数 name（技能名）",
+                return MakeError("MISSING_NAME", "缺少必填参数 name（技能名）",
                     "先调 skill_list 查看可用技能清单，再以清单中的 name 调用本工具");
 
             name = name.Trim();
@@ -44,7 +45,7 @@ public sealed class SkillReadAIFunction : AIFunction
             var entry = listing.Entries.FirstOrDefault(e =>
                 string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
             if (entry is null)
-                return Error("SKILL_NOT_FOUND", $"未找到技能: {name}",
+                return MakeError("SKILL_NOT_FOUND", $"未找到技能: {name}",
                     "先调 skill_list 查看可用技能清单；清单里也没有则检查用户区目录（~/cad-mcp-skills/ 或 env CADMCP_SKILL_DIR）文件是否在位");
 
             // ④ 读全文返回（frontmatter + 正文——配方/规则/输出格式三段式在正文里）
@@ -65,12 +66,13 @@ public sealed class SkillReadAIFunction : AIFunction
         }
         catch (Exception ex)
         {
-            return Error("EXECUTION_ERROR", ex.Message,
+            return MakeError("EXECUTION_ERROR", ex.Message,
                 "检查 skill 文件状态（是否被移动/删除）与文件系统权限后重试");
         }
     }
 
-    private static ValueTask<object?> Error(string code, string message, string recovery) =>
+    /// <summary>S 族共享错误回执工厂（三段式口径一致）</summary>
+    internal static ValueTask<object?> MakeError(string code, string message, string recovery) =>
         ValueTask.FromResult<object?>(new Dictionary<string, object>
         {
             ["ok"] = false,

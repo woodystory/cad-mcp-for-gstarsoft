@@ -14,7 +14,7 @@ Set-Location $root   # publish 相对路径锚定仓库根（子进程 cwd 继�
 # 改版本号或重打包时同步改这两处（#13 冻结闸门：server.json/manifest/connector-meta 三戳联动同一天改）。
 # 本地真机测试包（Track 1.2 C1~C5 走查用）：1.1.0-test/20261219——不与已烧号 v1.0.0 混淆，测完即弃。
 # 正式发版仍走 Track 3.3（届时恢复正式戳）。发布即烧号纪律：测试戳永不 publish。
-$PkgVersion = "1.1.0-test"
+$PkgVersion = "1.1.0"
 $PkgStamp = "20261219"
 $BuildId = "b8495501"        # 与 CadMcp.Shared/Provenance.cs 的 BuildTag 常量保持一致
 $staging = Join-Path $OutDir "cad-mcp-for-gstarsoft"

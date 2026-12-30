@@ -1,4 +1,4 @@
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 using Microsoft.Win32;
 
 #pragma warning disable CA1416
@@ -39,7 +39,7 @@ public static class BridgeBootstrap
     /// （实测 1734B、可打印率 35%、连 git blob 都是密文），一旦读到密文就 version=null，
     /// 既判不出"要不要升级"，复制出去的也是废文件（AutoCAD 解析不了 → 静默不加载）。
     /// </summary>
-    public const string BridgeVersion = "1.0.0";
+    public const string BridgeVersion = "1.1.0";
 
     /// <summary>
     /// PackageContents.xml 模板（代码内生成，不读磁盘）。

@@ -219,7 +219,17 @@ if (-not $found) { throw "终验失败: server dll 缺 AssemblyMetadata BuildTag
 Write-Host "build provenance: $BuildId 在位（server dll 元数据 blob）"
 $zipPath = Join-Path $OutDir ("cad-mcp-for-gstarsoft-v{0}-{1}-win-x64.zip" -f $PkgVersion, $PkgStamp)
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-Compress-Archive -Path "$staging/*" -DestinationPath $zipPath -Force
+# v1.1.0 形态变更（12-30 woody 拍板）：zip 内套一层顶级文件夹 cad-mcp-for-gstarsoft-win-x64/——
+# 防解压撒一地（7-Zip"解压到当前位置"/Expand-Archive 场景）；资源管理器右键解压行为不变。
+# 代价自洽：MANUAL-INSTALL "<解压目录>\server\..." 语义不变（用户把顶级文件夹当解压目录即可）；
+# mcp.json 相对路径不变（cwd=顶级文件夹）；install -SourceDir 传顶级文件夹路径。
+$topFolder = "cad-mcp-for-gstarsoft-win-x64"
+$tempZipRoot = Join-Path $OutDir "_zip-stage"
+if (Test-Path $tempZipRoot) { Remove-Item $tempZipRoot -Recurse -Force }
+New-Item -ItemType Directory -Force -Path (Join-Path $tempZipRoot $topFolder) | Out-Null
+Copy-Item "$staging/*" (Join-Path $tempZipRoot $topFolder) -Recurse -Force
+Compress-Archive -Path "$tempZipRoot/$topFolder" -DestinationPath $zipPath -Force
+Remove-Item $tempZipRoot -Recurse -Force
 $zipInfo = Get-Item $zipPath
 $hash = (Get-FileHash $zipPath -Algorithm SHA256).Hash
 Write-Host "打包完成: $zipPath ($([math]::Round($zipInfo.Length/1MB, 2)) MB)"

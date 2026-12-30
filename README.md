@@ -26,9 +26,9 @@ from layouts.
 > mirror (code and release assets synced). Any same-named repository or installer
 > found elsewhere is not published by the maintainer.
 
-**Status**: v1.0.0 — Read path (C-family, 20 tools) and write path (B-family
-batch editing with per-handle rollback, 36 tools) are both complete and verified:
-380 automated tests, real-machine acceptance on GStarCAD 2023/2024/2025/2026,
+**Status**: v1.1.0 — Read path (C-family) and write path (B-family
+batch editing with per-handle rollback) are both complete and verified:
+409 automated tests, real-machine acceptance on GStarCAD 2023/2024/2025/2026,
 6000-op batch in 16.71 s with zero failures, 95-device list extraction verified
 on a real production drawing.
 

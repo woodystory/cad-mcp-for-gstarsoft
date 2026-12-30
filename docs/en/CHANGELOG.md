@@ -4,7 +4,7 @@ All notable changes to CAD-MCP for GStarCAD are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 Chinese version (structural baseline): [docs/zh-CN/CHANGELOG.md](../zh-CN/CHANGELOG.md)
 
-## [Unreleased]
+## [1.1.0] - 2026-12-30
 
 ### Added
 

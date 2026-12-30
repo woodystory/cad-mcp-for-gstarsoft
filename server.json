@@ -3,7 +3,7 @@
   "name": "io.github.woodystory/cad-mcp-for-gstarsoft",
   "title": "CAD-MCP for GStarCAD",
   "description": "Drive desktop GStarCAD (浩辰CAD) from any MCP host: query, create, batch-edit, extract device lists.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "websiteUrl": "https://github.com/woodystory/cad-mcp-for-gstarsoft/releases",
   "repository": {
     "url": "https://github.com/woodystory/cad-mcp-for-gstarsoft",
@@ -15,8 +15,8 @@
       "mirror": "https://gitee.com/woodystory/cad-mcp-for-gstarsoft",
       "gstarcadVersions": ["2023", "2024", "2025", "2026"],
       "transport": "stdio",
-      "toolCount": 56,
-      "downloadPage": "https://github.com/woodystory/cad-mcp-for-gstarsoft/releases/tag/v1.0.0",
+      "toolCount": 65,
+      "downloadPage": "https://github.com/woodystory/cad-mcp-for-gstarsoft/releases/tag/v1.1.0",
       "note": "Windows x64 zip distribution; no npm/pypi/oci package. Install from the releases page. Three shells: gcad23 (GStarCAD 2023) / gcad2425 (GStarCAD 2024-2025) / gcad26 (GStarCAD 2026)."
     }
   }

@@ -334,7 +334,7 @@
     },
     {
       "name": "gcad_create_line",
-      "description": "浩辰 画线（p1/p2 点对象）上屏+handle 返回",
+      "description": "浩辰 画线（p1/p2 点对象，可选 layer 指定图层）上屏+handle 返回",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -343,6 +343,9 @@
           },
           "p2": {
             "type": "object"
+          },
+          "layer": {
+            "type": "string"
           }
         },
         "required": [
@@ -431,6 +434,22 @@
       }
     },
     {
+      "name": "gcad_delete_block_definition",
+      "description": "浩辰 按块名删除块定义（写门禁）——删除前自动复核引用计数，仍有引用（direct 或 nested 非零）必拒并回执具体计数；先调 get_block_usage_stats 确认双零再调用；删除后 CAD UNDO 可回退",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "block_name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "gcad_delete_group",
       "description": "浩辰 删除命名组",
       "inputSchema": {
@@ -448,7 +467,7 @@
     },
     {
       "name": "gcad_delete_layer",
-      "description": "浩辰 删除空图层（被引用则报错）",
+      "description": "浩辰 删除空图层——引用检查=模型空间+全部布局（与 list_layers entity_count 同口径），有实体引用必拒并回执具体计数",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -479,6 +498,88 @@
       }
     },
     {
+      "name": "gcad_extract_device_list",
+      "description": "浩辰 从布局提取设备清单（EPLAN 风格设备标号）——A1 主场景；设备清点/清单类任务首选本工具；可选 block_name=只统计指定块名，frame_filter=\"x1,y1,x2,y2\"=只统计矩形范围内（可先 get_entity 图框拿 bounds 再传入），highlight=true=提取同时选中全部设备（蓝点夹点）——清点后要高亮/缩放复核时必传，免逐个回传 handle",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_name": {
+            "type": "string"
+          },
+          "frame_filter": {
+            "type": "string"
+          },
+          "highlight": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_get_block_usage_stats",
+      "description": "浩辰 全块定义引用计数表——每块返回 direct_refs（模型空间+布局顶层插入）与 nested_refs（被其他块定义内部引用）双计数，排除 * 匿名块与布局块；图纸清理判定：双计数为零的块才可安全删除，一次调用全表零逐块轮询；与 delete_block_definition 配套（先查后删）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_get_doc_info",
+      "description": "浩辰 活动文档元信息（文件名/路径/实体数）——写前确认当前图",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_get_entity",
+      "description": "浩辰 按 handle 查单个实体详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_health",
+      "description": "检查浩辰 CAD 连接状态——回执含 pid/process_start_utc/active_document/acad_version/host，写命令前先调用，用这些字段构造 target={protocol:1,pid,process_start_utc,selection_confirmed:true,document_id}。注意：同版本 CAD 双实例不支持（第二实例静默跳过不提供服务）——多图操作请在同一实例内切换标签页后重新 gcad_health 刷新绑定",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_highlight_entities",
+      "description": "浩辰 高亮实体（隐含选择集）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "handles"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "gcad_insert_block",
       "description": "浩辰 在指定位置插入块参照",
       "inputSchema": {
@@ -494,6 +595,86 @@
         "required": [
           "name",
           "position"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_intersect_with",
+      "description": "浩辰 块范围命中判定——block_name 的所有插入引用中 target 点落在哪个范围内；block_name=块名字符串，target=点坐标对象 {\"x\":数字,\"y\":数字}（非句柄、非文档绑定），回执 refs_found=引用总数",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "block_name": {
+            "type": "string"
+          },
+          "target": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "block_name",
+          "target"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_list_blocks",
+      "description": "浩辰 块定义表枚举",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_list_layers",
+      "description": "浩辰 图层表枚举（名称/颜色/冻结状态）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_list_layouts",
+      "description": "浩辰 布局（图纸空间标签）列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_list_text_styles",
+      "description": "浩辰 文字样式列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_measure_distance",
+      "description": "浩辰 两点距离——p1/p2 均为点对象 {\"x\":数字,\"y\":数字}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "p1": {
+            "type": "object"
+          },
+          "p2": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "p1",
+          "p2"
         ],
         "additionalProperties": false
       }
@@ -601,310 +782,6 @@
       }
     },
     {
-      "name": "gcad_resume_batch",
-      "description": "浩辰 暂停批量的用户决策恢复：decision = rollback | stop | skip",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "batch_id": {
-            "type": "string"
-          },
-          "decision": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "batch_id",
-          "decision"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_save_doc",
-      "description": "浩辰 保存当前文档",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_saveas_doc",
-      "description": "浩辰 另存为",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "path"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_select_by_filter",
-      "description": "浩辰 按条件选择实体（建立选择集）",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "filter": {
-            "type": "object"
-          }
-        },
-        "required": [
-          "filter"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_set_block_attr",
-      "description": "浩辰 按标签设置块属性值",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "handle": {
-            "type": "string"
-          },
-          "tag": {
-            "type": "string"
-          },
-          "value": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "handle",
-          "tag",
-          "value"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_set_entity_visibility",
-      "description": "浩辰 设置实体可见性开/关",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "handles": {
-            "type": "array"
-          },
-          "visible": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "handles",
-          "visible"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_set_layer_props",
-      "description": "浩辰 修改图层属性（颜色/冻结）",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "color": {
-            "type": "number"
-          },
-          "visible": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_write_xdata",
-      "description": "浩辰 写扩展数据 XData",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "handle": {
-            "type": "string"
-          },
-          "app": {
-            "type": "string"
-          },
-          "data": {
-            "type": "array"
-          }
-        },
-        "required": [
-          "handle",
-          "app",
-          "data"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_extract_device_list",
-      "description": "浩辰 从布局提取设备清单（EPLAN 风格设备标号）——A1 主场景；设备清点/清单类任务首选本工具；可选 block_name=只统计指定块名，frame_filter=\"x1,y1,x2,y2\"=只统计矩形范围内（可先 get_entity 图框拿 bounds 再传入），highlight=true=提取同时选中全部设备（蓝点夹点）——清点后要高亮/缩放复核时必传，免逐个回传 handle",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "block_name": {
-            "type": "string"
-          },
-          "frame_filter": {
-            "type": "string"
-          },
-          "highlight": {
-            "type": "boolean"
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_get_doc_info",
-      "description": "浩辰 活动文档元信息（文件名/路径/实体数）——写前确认当前图",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_get_entity",
-      "description": "浩辰 按 handle 查单个实体详情",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "handle": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "handle"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_health",
-      "description": "检查浩辰 CAD 连接状态——回执含 pid/process_start_utc/active_document/acad_version/host，写命令前先调用，用这些字段构造 target={protocol:1,pid,process_start_utc,selection_confirmed:true,document_id}。注意：同版本 CAD 双实例不支持（第二实例静默跳过不提供服务）——多图操作请在同一实例内切换标签页后重新 gcad_health 刷新绑定",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_highlight_entities",
-      "description": "浩辰 高亮实体（隐含选择集）",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "handles": {
-            "type": "array"
-          }
-        },
-        "required": [
-          "handles"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_intersect_with",
-      "description": "浩辰 块范围命中判定——block_name 的所有插入引用中 target 点落在哪个范围内；block_name=块名字符串，target=点坐标对象 {\"x\":数字,\"y\":数字}（非句柄、非文档绑定），回执 refs_found=引用总数",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "block_name": {
-            "type": "string"
-          },
-          "target": {
-            "type": "object"
-          }
-        },
-        "required": [
-          "block_name",
-          "target"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_list_blocks",
-      "description": "浩辰 块定义表枚举",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_list_layers",
-      "description": "浩辰 图层表枚举（名称/颜色/冻结状态）",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_list_layouts",
-      "description": "浩辰 布局（图纸空间标签）列表",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_list_text_styles",
-      "description": "浩辰 文字样式列表",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "gcad_measure_distance",
-      "description": "浩辰 两点距离——p1/p2 均为点对象 {\"x\":数字,\"y\":数字}",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "p1": {
-            "type": "object"
-          },
-          "p2": {
-            "type": "object"
-          }
-        },
-        "required": [
-          "p1",
-          "p2"
-        ],
-        "additionalProperties": false
-      }
-    },
-    {
       "name": "gcad_point_in_poly",
       "description": "浩辰 点在多边形内判定——point={\"x\":…,\"y\":…}，polygon=[{\"x\":…,\"y\":…}, …] 至少 3 点",
       "inputSchema": {
@@ -921,6 +798,20 @@
           "point",
           "polygon"
         ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_purge_drawing",
+      "description": "浩辰 图纸白盒清理——一次扫描未引用块定义+空图层双符号表并删除；dry_run 默认 true 只返回快照清单零副作用，确认清单后 dry_run=false 真执行（执行时逐项复核，窗口期新增引用自动跳过）；与 get_block_usage_stats 同口径（排除匿名块/布局块/层 0）；删除后 CAD UNDO 可回退",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dry_run": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
         "additionalProperties": false
       }
     },
@@ -1002,6 +893,52 @@
       }
     },
     {
+      "name": "gcad_resume_batch",
+      "description": "浩辰 暂停批量的用户决策恢复：decision = rollback | stop | skip",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "batch_id",
+          "decision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_save_doc",
+      "description": "浩辰 保存当前文档",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_saveas_doc",
+      "description": "浩辰 另存为",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "gcad_search_text",
       "description": "浩辰 按内容子串搜索文字/多行文字实体",
       "inputSchema": {
@@ -1013,6 +950,112 @@
         },
         "required": [
           "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_select_by_filter",
+      "description": "浩辰 按条件选择实体（建立选择集）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "filter"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_set_block_attr",
+      "description": "浩辰 按标签设置块属性值",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle",
+          "tag",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_set_entity_visibility",
+      "description": "浩辰 设置实体可见性开/关",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array"
+          },
+          "visible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "handles",
+          "visible"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_set_layer_props",
+      "description": "浩辰 修改图层属性（颜色/可见冻结）——visible=false 冻结该层（true 解冻），冻结层不出图不参与重生成",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "number"
+          },
+          "visible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "gcad_write_xdata",
+      "description": "浩辰 写扩展数据 XData",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "handle",
+          "app",
+          "data"
         ],
         "additionalProperties": false
       }
@@ -1064,5 +1107,5 @@
       }
     }
   ],
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

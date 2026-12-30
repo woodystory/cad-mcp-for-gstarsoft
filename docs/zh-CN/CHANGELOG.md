@@ -3,7 +3,7 @@
 CAD-MCP for GStarCAD 的所有显著变更。格式遵循
 [Keep a Changelog](https://keepachangelog.com/) 与 [Semantic Versioning](https://semver.org/)。英文版：[docs/en/CHANGELOG.md](../en/CHANGELOG.md)
 
-## [未发布]
+## [1.1.0] - 2026-12-30
 
 ### 新增
 
